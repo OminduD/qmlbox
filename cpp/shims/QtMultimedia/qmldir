@@ -1,0 +1,16 @@
+module QtMultimedia
+
+MediaPlayer 1.0 MediaPlayer.qml
+MediaPlayer 5.0 MediaPlayer.qml
+MediaPlayer 5.12 MediaPlayer.qml
+MediaPlayer 5.15 MediaPlayer.qml
+MediaPlayer 6.0 MediaPlayer.qml
+VideoOutput 1.0 VideoOutput.qml
+VideoOutput 5.0 VideoOutput.qml
+VideoOutput 5.12 VideoOutput.qml
+VideoOutput 5.15 VideoOutput.qml
+VideoOutput 6.0 VideoOutput.qml
+AudioOutput 1.0 AudioOutput.qml
+AudioOutput 6.0 AudioOutput.qml
+MediaDevices 1.0 MediaDevices.qml
+MediaDevices 6.0 MediaDevices.qml

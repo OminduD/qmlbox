@@ -110,7 +110,12 @@ export function resolveTheme(files: ThemeFiles, entryFile?: string): {
   }
 
   const root = metadataPath ? metadataRoot : directory(entry);
-  const configPath = root + normalizePath(metadata.configFile || "theme.conf");
+  const declaredConfigPath = root + normalizePath(metadata.configFile || "theme.conf");
+  const configPath = Object.hasOwn(files, declaredConfigPath)
+    ? declaredConfigPath
+    : Object.hasOwn(files, `${root}theme.conf`)
+      ? `${root}theme.conf`
+      : paths.filter((path) => path.startsWith(root) && /\.conf$/i.test(path)).sort()[0] ?? declaredConfigPath;
   const config = Object.assign(
     parseThemeConfig(readText(files, configPath)),
     parseThemeConfig(readText(files, `${configPath}.user`)),

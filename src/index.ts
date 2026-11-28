@@ -1,13 +1,19 @@
 import { fromCodeString, normalizePath } from "./loaders";
+import { FALLBACK_QML_SHIMS } from "./qmlShims";
+import { normalizeQmlVersion, SUPPORTED_QML_VERSIONS, transformQmlImports } from "./qmlVersion";
 import { resolveTheme } from "./sddmParser";
-import type { QmlViewerOptions, SddmMockConfig, ThemeFiles } from "./types";
+import type { QmlVersion, QmlViewerOptions, RenderThemeOptions, SddmMockConfig, ThemeFiles } from "./types";
 import { loadWasmRuntime } from "./wasmLoader";
 import type { EmscriptenModule } from "./wasmLoader";
 
 export { fromCodeString, fromSingleFile, fromFolderInput, fromZipFile, fromGitHubRepo } from "./loaders";
 export { parseIni, parseThemeConfig } from "./sddmParser";
+export { SUPPORTED_QML_VERSIONS, transformQmlImports } from "./qmlVersion";
 export type { IniFile } from "./sddmParser";
 export type * from "./types";
+
+const decoder = new TextDecoder();
+const encoder = new TextEncoder();
 
 const workspace = "/workspace";
 const defaults: SddmMockConfig = {
@@ -58,6 +64,7 @@ export class QmlViewer {
   private observer?: IntersectionObserver;
   private sddmConfig?: SddmMockConfig;
   private themeConfig?: Record<string, string>;
+  private qmlVersion: QmlVersion;
   private generation = 0;
   private destroyed = false;
   private inViewport = true;
@@ -65,6 +72,7 @@ export class QmlViewer {
   constructor(private readonly options: QmlViewerOptions) {
     this.document = options.container.ownerDocument;
     this.sddmConfig = options.sddmConfig;
+    this.qmlVersion = normalizeQmlVersion(options.qmlVersion);
     this.maxPixelRatio = options.maxPixelRatio ?? 2;
     if (!Number.isFinite(this.maxPixelRatio) || this.maxPixelRatio <= 0) {
       throw new RangeError("maxPixelRatio must be a positive finite number.");
@@ -123,12 +131,15 @@ export class QmlViewer {
     }
   }
 
-  async renderThemeFiles(input: ThemeFiles, entryFile?: string): Promise<void> {
+  async renderThemeFiles(input: ThemeFiles, entryOrOptions?: string | RenderThemeOptions): Promise<void> {
+    const options = typeof entryOrOptions === "string" ? { entryFile: entryOrOptions } : (entryOrOptions ?? {});
+    let targetVersion: QmlVersion;
     let prepared: ReturnType<typeof prepareFiles>;
     let theme: ReturnType<typeof resolveTheme>;
     try {
+      targetVersion = normalizeQmlVersion(options.qmlVersion ?? this.qmlVersion);
       prepared = prepareFiles(input);
-      theme = resolveTheme(prepared.files, entryFile);
+      theme = resolveTheme(prepared.files, options.entryFile);
     } catch (error) {
       this.reportError(messageOf(error));
       throw error;
@@ -145,7 +156,26 @@ export class QmlViewer {
       if (!runtime.clearWorkspace()) throw new Error("Could not clear the Qt workspace.");
       runtime.FS.mkdirTree(root);
       for (const dir of prepared.directories) runtime.FS.mkdirTree(`${root}/${dir}`);
-      for (const [path, data] of Object.entries(prepared.files)) runtime.FS.writeFile(`${root}/${path}`, data);
+      for (const [path, data] of Object.entries(prepared.files)) {
+        const content = targetVersion !== "auto" && /\.qml$/i.test(path)
+          ? encoder.encode(transformQmlImports(typeof data === "string" ? data : decoder.decode(data), targetVersion))
+          : data;
+        runtime.FS.writeFile(`${root}/${path}`, content);
+      }
+      const importRoot = theme.root ? `${root}/${theme.root.slice(0, -1)}` : root;
+      const shimDirs = new Set<string>();
+      for (const [shimPath, shimSource] of Object.entries(FALLBACK_QML_SHIMS)) {
+        if (Object.hasOwn(prepared.files, `${theme.root}${shimPath}`)) continue;
+        const slash = shimPath.lastIndexOf("/");
+        if (slash > 0) {
+          const dir = `${importRoot}/${shimPath.slice(0, slash)}`;
+          if (!shimDirs.has(dir)) {
+            runtime.FS.mkdirTree(dir);
+            shimDirs.add(dir);
+          }
+        }
+        runtime.FS.writeFile(`${importRoot}/${shimPath}`, shimSource);
+      }
       runtime.updateSddmConfig(config);
       this.themeConfig = theme.config;
     } catch (error) {
@@ -159,8 +189,19 @@ export class QmlViewer {
     if (error) throw new Error(error);
   }
 
-  renderCode(qmlSource: string): Promise<void> {
-    return this.renderThemeFiles(fromCodeString(qmlSource), "Main.qml");
+  renderCode(qmlSource: string, qmlVersion?: QmlVersion): Promise<void> {
+    return this.renderThemeFiles(fromCodeString(qmlSource), { entryFile: "Main.qml", qmlVersion });
+  }
+
+  /** Return the active default QML target version used when rendering. */
+  getQmlVersion(): QmlVersion {
+    return this.qmlVersion;
+  }
+
+  /** Set the default QML target version for subsequent renders. */
+  setQmlVersion(version: QmlVersion): void {
+    if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
+    this.qmlVersion = normalizeQmlVersion(version);
   }
 
   /** Update the mock environment used by the current and subsequent previews. */

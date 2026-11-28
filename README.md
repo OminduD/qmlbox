@@ -1,61 +1,36 @@
-# qml-web-viewer
+# qmlbox (`qml-web-viewer`)
 
-Render interactive Qt Quick QML files and multi-file SDDM login themes in a browser. The TypeScript SDK writes each preview's files to an in-memory filesystem. A single-threaded Qt 6 WebAssembly runtime renders them onto a canvas without `SharedArrayBuffer` or cross-origin isolation headers.
+Render interactive Qt Quick QML files and multi-file SDDM login themes in a browser. The TypeScript SDK writes each preview's files to an in-memory filesystem, and a single-threaded Qt 6.8.3 WebAssembly runtime renders them onto a canvas without `SharedArrayBuffer` or cross-origin isolation (`COOP`/`COEP`) headers.
 
-## Build and run
+## Installation
 
-Use Node.js 22 or later for the development tools.
-
-### 1. Build the Qt WebAssembly runtime
-
-Run this Docker Buildx command from the repository root.
+Install the package from npm:
 
 ```sh
-docker buildx build --platform linux/amd64 --output type=local,dest=wasm .
+npm install qmlbox
 ```
 
-For a local build, install the Qt **6.8.3** desktop and `wasm_singlethread` kits, CMake, Ninja, and the Emscripten SDK. Qt 6.8 uses Emscripten **3.1.56**. [Qt for WebAssembly toolchain documentation](https://doc.qt.io/qt-6.8/ja/wasm.html)
+### Copy the WebAssembly runtime assets
+
+`qmlbox` ships the compiled Qt WebAssembly runtime (`qtloader.js`, `qml_engine.js`, and `qml_engine.wasm`) in `node_modules/qmlbox/wasm/`. Copy that directory to a static assets path served by your app (for example `public/qml-runtime/` in Vite or Next.js):
 
 ```sh
-cd /path/to/emsdk
-./emsdk install 3.1.56
-./emsdk activate 3.1.56
-source ./emsdk_env.sh
-cd /path/to/qml-web-viewer
-
-/path/to/Qt/6.8.3/wasm_singlethread/bin/qt-cmake \
-  -S cpp -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build/wasm
-cmake --install build/wasm --prefix "$PWD/wasm"
+mkdir -p public/qml-runtime
+cp node_modules/qmlbox/wasm/* public/qml-runtime/
 ```
 
-Both builds put `qtloader.js`, `qml_engine.js`, and `qml_engine.wasm` in `wasm/`. The GitHub Actions workflow builds the same runtime, runs a Chromium smoke test, and uploads the runtime and npm tarball.
+Requirements when hosting the runtime:
+- Serve `.wasm` files with the `application/wasm` MIME type.
+- Point `wasmBaseUrl` to the URL where those three files are served (defaults to `"./wasm/"`).
+- If hosted on a separate origin, enable CORS for the page origin.
+- `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` headers are **not** required.
 
-### 2. Build the npm package
+## Quick Start
 
-```sh
-npm ci
-npm run typecheck
-npm run build
-npm pack
-```
-
-`npm run build` emits ESM, CommonJS, and declarations in `dist/`. `npm pack` also checks the WebAssembly artifacts and includes them in `qmlbox-0.1.0.tgz`. To install the local package in another project, run `npm install /path/to/qmlbox-0.1.0.tgz`.
-
-### 3. Start the playground
-
-```sh
-npm run dev
-```
-
-Open [the local playground](http://localhost:5173/example/) at the URL shown by Vite. You can edit QML, share it through a URL fragment, open a single file, upload a folder or ZIP, or load a GitHub theme. The GitHub picker includes [SDDM's Maldives theme](https://github.com/sddm/sddm/tree/develop/data/themes/maldives).
-
-## Embed a viewer
-
-Copy the installed package's three `wasm/` files to a directory your site serves as static assets. Set `wasmBaseUrl` to that directory, or serve the files at `./wasm/` relative to the page. Give the container a width and height. Use a WebGL-capable browser and serve `.wasm` as `application/wasm`. If the runtime is on a separate origin, allow the page's origin to fetch the WebAssembly file.
+Give the mount element an explicit width and height, initialize `QmlViewer` in browser code, and call `renderCode()` or `renderThemeFiles()`.
 
 ```html
-<div id="preview" style="width: 100%; height: 420px"></div>
+<div id="preview" style="width: 100%; height: 480px"></div>
 ```
 
 ```ts
@@ -64,16 +39,21 @@ import { QmlViewer, fromGitHubRepo } from "qmlbox";
 const viewer = new QmlViewer({
   container: document.querySelector<HTMLElement>("#preview")!,
   wasmBaseUrl: "/qml-runtime/",
-  onProgress: (percent) => console.log(`Qt: ${percent}%`),
+  qmlVersion: "auto", // "auto" | "6.8" | "2.15" | "2.12" | "2.0"
+  onProgress: (percent) => console.log(`Qt runtime: ${percent}%`),
   onError: (message) => console.warn(message),
   sddmConfig: {
     hostName: "preview",
     users: [{ name: "demo", realName: "Demo User" }],
+    sessions: [
+      { name: "Wayland", file: "wayland.desktop", type: "wayland" },
+      { name: "X11", file: "x11.desktop", type: "x11" },
+    ],
     loginSucceeds: true,
   },
 });
 
-await viewer.init();
+// Render inline QML
 await viewer.renderCode(`
   import QtQuick
   import QtQuick.Controls
@@ -82,40 +62,106 @@ await viewer.renderCode(`
     color: "#172133"
     Button {
       anchors.centerIn: parent
-      text: "Press me"
-      onClicked: text = "Hello, " + userModel.lastUser
+      text: "Hello, " + userModel.lastUser
+      onClicked: sddm.login(userModel.lastUser, "", sessionModel.lastIndex)
     }
   }
 `);
 
+// Or load and render a multi-file SDDM theme from GitHub
 const files = await fromGitHubRepo(
   "https://github.com/sddm/sddm/tree/develop/data/themes/maldives",
   { ref: "develop", subdirectory: "data/themes/maldives" },
 );
 await viewer.renderThemeFiles(files);
 
-// Call when removing the preview from your application.
+// Clean up when unmounting
 viewer.destroy();
 ```
 
-The render methods also initialize the runtime on first use. Call `setSddmConfig()` to change the mock users, sessions, power capabilities, and login outcome for the current preview. `maxPixelRatio` defaults to 2. The viewer owns a frame containing Qt's canvas and pauses scene rendering when it is offscreen or the document is hidden.
+> **Framework / SSR note (Next.js, React, Vue):** `QmlViewer` creates an `<iframe>` and loads WebAssembly in the browser. Instantiate it inside client-only code (such as `useEffect` in React) and call `viewer.destroy()` in the cleanup callback.
 
-## Inputs and compatibility
+## API Overview
 
-| Input | Loader |
-| --- | --- |
-| QML text | `fromCodeString(source)` |
-| Browser QML file | `await fromSingleFile(file)` |
-| Folder picker | `await fromFolderInput(input.files)` |
-| ZIP archive | `await fromZipFile(file)` |
-| GitHub repository or folder URL | `await fromGitHubRepo(url, options)` |
+### `new QmlViewer(options)`
 
-Each loader returns a relative-path file map. Pass that map to `renderThemeFiles(files, entryFile?)`. An explicit entry file takes precedence over `metadata.desktop` and its `MainScript`. The SDK also reads `ConfigFile` from the metadata, defaulting to `theme.conf`, and merges the corresponding `.user` file followed by `sddmConfig.config`. Both `parseIni` and `parseThemeConfig` are exported.
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `container` | `HTMLElement` | required | Container element that hosts the viewer `<iframe>`. Must have non-zero size. |
+| `wasmBaseUrl` | `string` | `"./wasm/"` | Base URL containing `qtloader.js`, `qml_engine.js`, and `qml_engine.wasm`. |
+| `qmlVersion` | `QmlVersion` | `"auto"` | Target QML import version (`"auto"`, `"6.8"`, `"6"`, `"2.15"`, `"2.12"`, `"2.0"`). |
+| `sddmConfig` | `SddmMockConfig` | default mock user/sessions | Mock `sddm`, `userModel`, `sessionModel`, and `config` values. |
+| `maxPixelRatio` | `number` | `2` | Upper bound for `devicePixelRatio` inside the preview frame. |
+| `onProgress` | `(percent: number) => void` | — | Download/compilation progress callback (`0`–`100`). |
+| `onError` | `(message: string) => void` | — | Receives QML compile/runtime warnings and load errors. |
 
-The GitHub loader uses recursive Git trees and raw blobs. It supports an explicit `ref`, `subdirectory`, `AbortSignal`, and optional caller-supplied API token. Anonymous calls are subject to GitHub's API rate limit. ZIP imports support up to 4,096 files and 128 MiB of compressed or expanded data. [GitHub Git Trees API](https://docs.github.com/en/rest/git/trees#get-a-tree)
+### Viewer Methods
+- `viewer.init(): Promise<void>` — Pre-loads the Qt WebAssembly runtime (called automatically on first render).
+- `viewer.renderCode(qmlSource, qmlVersion?): Promise<void>` — Renders a standalone QML string as `Main.qml`.
+- `viewer.renderThemeFiles(files, entryOrOptions?): Promise<void>` — Renders a multi-file theme map (`Record<string, Uint8Array | string>`). Accepts either an explicit entry filename string or `{ entryFile?, qmlVersion? }`.
+- `viewer.setQmlVersion(version)` / `viewer.getQmlVersion()` — Gets or updates the default `QmlVersion` used on subsequent renders.
+- `viewer.setSddmConfig(config)` — Updates mock users, sessions, power capabilities, config overrides, and login outcome.
+- `viewer.destroy(): void` — Shuts down the Qt runtime and removes the preview `<iframe>`.
 
-The runtime includes Qt Quick, Quick Controls, Layouts, Shapes, and Effects, plus SVG image support. It provides mock SDDM context properties, upstream pure-QML `SddmComponents`, and shims for Plasma `Button`, `TextField`, `Label`, `Theme`, `Units`, and `IconItem`. Themes that import other native KDE or Qt plugins, such as Qt Multimedia or Qt Virtual Keyboard, need those dependencies in a custom runtime build or changes to their QML. Login and power operations are simulated. [SDDM's theming documentation](https://github.com/sddm/sddm/wiki/Theming)
+### Input Loaders
+
+| Input | Loader | Notes |
+| --- | --- | --- |
+| QML text | `fromCodeString(source)` | Creates `{ "Main.qml": Uint8Array }`. |
+| Single `.qml` file | `await fromSingleFile(file)` | Reads a browser `File`. |
+| Folder picker | `await fromFolderInput(input.files)` | Strips a shared root folder from `<input webkitdirectory>`. |
+| ZIP archive | `await fromZipFile(file)` | Unpacks up to 4,096 files / 128 MiB with `fflate`. |
+| GitHub repository / folder URL | `await fromGitHubRepo(url, options?)` | Reads the Git tree and downloads public blobs from `raw.githubusercontent.com` (pass `{ ref, subdirectory, token, signal }`). |
+
+### SDDM Theme Resolution & Helpers
+* `renderThemeFiles()` reads `metadata.desktop` (`MainScript` and `ConfigFile`), defaulting to `Main.qml` and `theme.conf` (or the first `.conf` file found if the declared `ConfigFile` is missing), merges `<config>.user`, and applies `sddmConfig.config` overrides.
+* `parseIni` and `parseThemeConfig` are exported for parsing `.conf` / `.desktop` files directly.
+* `SUPPORTED_QML_VERSIONS` and `transformQmlImports(source, version)` are exported for inspecting or rewriting QML import versions.
+
+## Supported Qt Modules, QML Versions & Shims
+
+The runtime is built on **Qt 6.8.3** (`wasm_singlethread`) and supports:
+* **Qt modules:** `QtQuick`, `QtQuick.Window`, `QtQuick.Controls` (`Basic` style), `QtQuick.Layouts`, `QtQuick.Shapes`, `QtQuick.Effects`, `QtQml.Models`, `QtQml.WorkerScript`, and SVG image support (`Qt6::QSvgPlugin`).
+* **QML versions:** Choose `"auto"` to preserve a file's existing imports (Qt 6 unversioned or QtQuick `2.x`), `"6.8"`/`"6"` to normalize standard Qt imports to unversioned Qt 6 / `Qt5Compat.GraphicalEffects`, or `"2.15"` / `"2.12"` / `"2.0"` to target QtQuick `2.x` module versions.
+* **Bundled shims & SDDM mocks:**
+  * Mock SDDM globals: `sddm`, `userModel`, `sessionModel`, `config`, `keyboard`, `screenModel`, and `primaryScreen`.
+  * `SddmComponents 2.0`
+  * `org.kde.plasma.components` (`2.0` / `3.0`: `Button`, `TextField`, `Label`) and `org.kde.plasma.core` (`2.0`: `Theme`, `Units`, `IconItem`)
+  * `Qt5Compat.GraphicalEffects` & `QtGraphicalEffects` (`FastBlur`, `GaussianBlur`, `ColorOverlay`, `DropShadow`, `Glow`, `OpacityMask`, `ThresholdMask`, `BrightnessContrast`, `Desaturate`, `Colorize`, `HueSaturation`, `LinearGradient`, `RadialGradient`, `RectangularGlow`)
+  * `QtMultimedia` (`MediaPlayer`, `VideoOutput`, `AudioOutput`, `MediaDevices` — renders image/GIF backgrounds and safely stubs video containers without crashing)
+  * `QtQuick.VirtualKeyboard` (`InputPanel` on-screen keyboard)
+
+## Building from Source
+
+Use Node.js 22 or later for the TypeScript SDK and playground.
+
+### 1. Build the Qt WebAssembly runtime
+
+```sh
+docker buildx build --platform linux/amd64 --output type=local,dest=wasm .
+```
+
+For a local build without Docker, install Qt **6.8.3** (`gcc_64` and `wasm_singlethread`), CMake, Ninja, and Emscripten **3.1.56** ([Qt for WebAssembly docs](https://doc.qt.io/qt-6.8/wasm.html)):
+
+```sh
+/path/to/Qt/6.8.3/wasm_singlethread/bin/qt-cmake \
+  -S cpp -B build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DQT_HOST_PATH=/path/to/Qt/6.8.3/gcc_64
+cmake --build build/wasm
+cmake --install build/wasm --prefix "$PWD/wasm"
+```
+
+### 2. Build and run locally
+
+```sh
+npm ci
+npm run typecheck
+npm run build
+npm run dev
+```
+
+Open `http://localhost:5173/example/` to use the local playground.
 
 ## License
 
-The project is GPL-3.0-only. The Qt WebAssembly platform plugin is available under GPL-3.0-only or a Qt commercial license. Bundled SDDM QML components retain their original MIT notices. [Qt 6.8.3 sources](https://download.qt.io/archive/qt/6.8/6.8.3/single/) · [SDDM sources](https://github.com/sddm/sddm)
+This project is licensed under **GPL-3.0-only**. The Qt WebAssembly platform plugin is available under GPL-3.0-only or a Qt commercial license. Bundled SDDM QML components retain their original MIT notices. [Qt 6.8.3 sources](https://download.qt.io/archive/qt/6.8/6.8.3/single/) · [SDDM sources](https://github.com/sddm/sddm)

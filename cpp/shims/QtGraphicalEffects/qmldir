@@ -1,0 +1,30 @@
+module QtGraphicalEffects
+
+BrightnessContrast 1.0 ../Qt5Compat/GraphicalEffects/BrightnessContrast.qml
+BrightnessContrast 1.15 ../Qt5Compat/GraphicalEffects/BrightnessContrast.qml
+Colorize 1.0 ../Qt5Compat/GraphicalEffects/Colorize.qml
+Colorize 1.15 ../Qt5Compat/GraphicalEffects/Colorize.qml
+ColorOverlay 1.0 ../Qt5Compat/GraphicalEffects/ColorOverlay.qml
+ColorOverlay 1.15 ../Qt5Compat/GraphicalEffects/ColorOverlay.qml
+Desaturate 1.0 ../Qt5Compat/GraphicalEffects/Desaturate.qml
+Desaturate 1.15 ../Qt5Compat/GraphicalEffects/Desaturate.qml
+DropShadow 1.0 ../Qt5Compat/GraphicalEffects/DropShadow.qml
+DropShadow 1.15 ../Qt5Compat/GraphicalEffects/DropShadow.qml
+FastBlur 1.0 ../Qt5Compat/GraphicalEffects/FastBlur.qml
+FastBlur 1.15 ../Qt5Compat/GraphicalEffects/FastBlur.qml
+GaussianBlur 1.0 ../Qt5Compat/GraphicalEffects/GaussianBlur.qml
+GaussianBlur 1.15 ../Qt5Compat/GraphicalEffects/GaussianBlur.qml
+Glow 1.0 ../Qt5Compat/GraphicalEffects/Glow.qml
+Glow 1.15 ../Qt5Compat/GraphicalEffects/Glow.qml
+HueSaturation 1.0 ../Qt5Compat/GraphicalEffects/HueSaturation.qml
+HueSaturation 1.15 ../Qt5Compat/GraphicalEffects/HueSaturation.qml
+LinearGradient 1.0 ../Qt5Compat/GraphicalEffects/LinearGradient.qml
+LinearGradient 1.15 ../Qt5Compat/GraphicalEffects/LinearGradient.qml
+OpacityMask 1.0 ../Qt5Compat/GraphicalEffects/OpacityMask.qml
+OpacityMask 1.15 ../Qt5Compat/GraphicalEffects/OpacityMask.qml
+RadialGradient 1.0 ../Qt5Compat/GraphicalEffects/RadialGradient.qml
+RadialGradient 1.15 ../Qt5Compat/GraphicalEffects/RadialGradient.qml
+RectangularGlow 1.0 ../Qt5Compat/GraphicalEffects/RectangularGlow.qml
+RectangularGlow 1.15 ../Qt5Compat/GraphicalEffects/RectangularGlow.qml
+ThresholdMask 1.0 ../Qt5Compat/GraphicalEffects/ThresholdMask.qml
+ThresholdMask 1.15 ../Qt5Compat/GraphicalEffects/ThresholdMask.qml

@@ -227,18 +227,31 @@ export async function fromGitHubRepo(url: string, options: GitHubRepoOptions = {
 
   const files = newFileMap();
   const downloads = new Map<string, Promise<Uint8Array>>();
+  const rawBase = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(ref)}`;
   let next = 0;
   async function downloadFiles(): Promise<void> {
     while (!signal.aborted && next < blobs.length) {
       const { path, sha } = blobs[next++]!;
+      const normalized = normalizePath(path);
       let download = downloads.get(sha);
       if (!download) {
-        download = request(`/git/blobs/${encodeURIComponent(sha)}`, true)
-          .then((response) => response.arrayBuffer())
-          .then((buffer) => new Uint8Array(buffer));
+        if (!options.token) {
+          const fullRepoPath = prefix ? `${prefix}${normalized}` : normalized;
+          const rawUrl = `${rawBase}/${fullRepoPath.split("/").map(encodeURIComponent).join("/")}`;
+          download = fetch(rawUrl, { signal }).then(async (response) => {
+            if (!response.ok) {
+              throw new GitHubRequestError(response.status, `GitHub returned HTTP ${response.status} for ${fullRepoPath}.`);
+            }
+            return new Uint8Array(await response.arrayBuffer());
+          });
+        } else {
+          download = request(`/git/blobs/${encodeURIComponent(sha)}`, true)
+            .then((response) => response.arrayBuffer())
+            .then((buffer) => new Uint8Array(buffer));
+        }
         downloads.set(sha, download);
       }
-      insertFile(files, normalizePath(path), await download);
+      insertFile(files, normalized, await download);
     }
     signal.throwIfAborted();
   }

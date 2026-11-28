@@ -28,9 +28,9 @@
     .panel { display: flex; flex-direction: column; min-width: 0; min-height: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
     .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; min-height: 58px; border-bottom: 1px solid var(--line); }
     .modes { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-    button, .file { font: inherit; font-weight: 600; color: var(--text); border: 1px solid var(--line); background: #242c37; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
-    button:hover, .file:hover { background: #313d4e; }
-    button:focus-visible, input:focus-visible, textarea:focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button, .file, select { font: inherit; font-weight: 600; color: var(--text); border: 1px solid var(--line); background: #242c37; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+    button:hover, .file:hover, select:hover { background: #313d4e; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
     .modes button { border-color: transparent; background: transparent; color: var(--muted); }
     .modes button[aria-pressed="true"] { background: #26374f; color: #bfdaff; }
     .primary { background: var(--accent); border-color: var(--accent); color: #13243d; }
@@ -113,7 +113,16 @@
       <section class="panel" aria-labelledby="preview-title">
         <div class="panel-header">
           <h2 id="preview-title">Preview</h2>
-          <output id="status" aria-live="polite">Starting Qt…</output>
+          <div class="actions">
+            <select id="qml-version" aria-label="QML version">
+              <option value="auto" selected>QML: Auto</option>
+              <option value="6.8">Qt 6.8 (Unversioned)</option>
+              <option value="2.15">QML 2.15</option>
+              <option value="2.12">QML 2.12</option>
+              <option value="2.0">QML 2.0</option>
+            </select>
+            <output id="status" aria-live="polite">Starting Qt…</output>
+          </div>
         </div>
         <progress id="progress" max="100" value="0" aria-label="Qt download progress"></progress>
         <div id="viewport"></div>
@@ -161,6 +170,7 @@ Rectangle {
     const diagnostics = byId("diagnostics");
     const messages = byId("messages");
     const repoUrl = byId("repo-url");
+    const qmlVersion = byId("qml-version");
     const sample = "https://github.com/sddm/sddm/tree/develop/data/themes/maldives";
 
     function setStatus(text, error = false) {
@@ -171,6 +181,7 @@ Rectangle {
     const viewer = new QmlViewer({
       container: byId("viewport"),
       wasmBaseUrl: new URL("../wasm/", document.baseURI).href,
+      qmlVersion: qmlVersion.value,
       onProgress(percent) {
         progress.hidden = percent === 100;
         progress.value = percent;
@@ -183,6 +194,7 @@ Rectangle {
     });
 
     let current;
+    let lastThemeFiles;
     async function preview(label, load) {
       current?.abort();
       const controller = current = new AbortController();
@@ -203,14 +215,27 @@ Rectangle {
     function previewFiles(label, load) {
       return preview(label, async (signal) => {
         const files = await load(signal);
-        if (!signal.aborted) await viewer.renderThemeFiles(files);
+        if (!signal.aborted) {
+          lastThemeFiles = files;
+          await viewer.renderThemeFiles(files, { qmlVersion: qmlVersion.value });
+        }
       });
     }
 
     function run() {
+      lastThemeFiles = undefined;
       const source = editor.value;
-      return preview("Rendering QML…", () => viewer.renderCode(source));
+      return preview("Rendering QML…", () => viewer.renderCode(source, qmlVersion.value));
     }
+
+    qmlVersion.addEventListener("change", () => {
+      viewer.setQmlVersion(qmlVersion.value);
+      if (lastThemeFiles) {
+        preview("Rendering QML…", () => viewer.renderThemeFiles(lastThemeFiles, { qmlVersion: qmlVersion.value }));
+      } else {
+        run();
+      }
+    });
 
     function readHash() {
       return new URLSearchParams(location.hash.slice(1)).get("code");

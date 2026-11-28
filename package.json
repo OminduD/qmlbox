@@ -1,6 +1,6 @@
 {
   "name": "qmlbox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Render interactive Qt Quick QML and SDDM themes in a browser with Qt for WebAssembly",
   "license": "GPL-3.0-only",
   "keywords": [
@@ -42,7 +42,7 @@
     "wasm"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "build": "node scripts/sync-shims.mjs && tsup src/index.ts --format esm,cjs --dts --clean",
     "typecheck": "tsc --noEmit",
     "dev": "vite --open /example/",
     "prepack": "npm run build && node scripts/check-wasm.mjs",

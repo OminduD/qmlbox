@@ -2,6 +2,12 @@
 export type ThemeFileMap = Record<string, Uint8Array>;
 export type ThemeFiles = Record<string, Uint8Array | string>;
 export type ThemeConfigValue = string | number | boolean;
+export type QmlVersion = "auto" | "6.8" | "6" | "2.15" | "2.12" | "2.0" | (string & {});
+
+export interface RenderThemeOptions {
+  entryFile?: string;
+  qmlVersion?: QmlVersion;
+}
 
 export interface SddmUser {
   name: string;
@@ -42,6 +48,8 @@ export interface QmlViewerOptions {
   /** Directory containing qtloader.js, qml_engine.js and qml_engine.wasm. Defaults to ./wasm/. */
   wasmBaseUrl?: string;
   sddmConfig?: SddmMockConfig;
+  /** Target QML version for standard Qt imports ("auto" preserves source imports). */
+  qmlVersion?: QmlVersion;
   /** Positive upper bound for the viewer's device pixel ratio. Defaults to 2. */
   maxPixelRatio?: number;
   onProgress?: (percent: number) => void;

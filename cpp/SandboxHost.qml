@@ -43,10 +43,30 @@ FocusScope {
         readonly property string lastUser: lastIndex >= 0 && lastIndex < count ? get(lastIndex).name : ""
         readonly property string lastUserName: lastUser
         readonly property bool containsAllUsers: true
+
+        function index(row, column) {
+            return { row: row, column: column ?? 0, valid: row >= 0 && row < count }
+        }
+
+        function data(modelIndex, role) {
+            if (!modelIndex || modelIndex.row < 0 || modelIndex.row >= count) return ""
+            const item = get(modelIndex.row)
+            if (role === 0x0107 || role === 1) return item.icon || ""
+            return item.name ?? ""
+        }
     }
 
     property ListModel sessionModel: ListModel {
         property int lastIndex: -1
+
+        function index(row, column) {
+            return { row: row, column: column ?? 0, valid: row >= 0 && row < count }
+        }
+
+        function data(modelIndex, role) {
+            if (!modelIndex || modelIndex.row < 0 || modelIndex.row >= count) return ""
+            return get(modelIndex.row).name ?? ""
+        }
     }
 
     property var config: ({})
