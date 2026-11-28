@@ -40,7 +40,7 @@ npm run build
 npm pack
 ```
 
-`npm run build` emits ESM, CommonJS, and declarations in `dist/`. `npm pack` also checks the WebAssembly artifacts and includes them in `qml-web-viewer-0.1.0.tgz`. To install the local package in another project, run `npm install /path/to/qml-web-viewer-0.1.0.tgz`.
+`npm run build` emits ESM, CommonJS, and declarations in `dist/`. `npm pack` also checks the WebAssembly artifacts and includes them in `qmlbox-0.1.0.tgz`. To install the local package in another project, run `npm install /path/to/qmlbox-0.1.0.tgz`.
 
 ### 3. Start the playground
 
@@ -59,7 +59,7 @@ Copy the installed package's three `wasm/` files to a directory your site serves
 ```
 
 ```ts
-import { QmlViewer, fromGitHubRepo } from "qml-web-viewer";
+import { QmlViewer, fromGitHubRepo } from "qmlbox";
 
 const viewer = new QmlViewer({
   container: document.querySelector<HTMLElement>("#preview")!,

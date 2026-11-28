@@ -1,5 +1,5 @@
 {
-  "name": "qml-web-viewer",
+  "name": "qmlbox",
   "version": "0.1.0",
   "description": "Render interactive Qt Quick QML and SDDM themes in a browser with Qt for WebAssembly",
   "license": "GPL-3.0-only",
