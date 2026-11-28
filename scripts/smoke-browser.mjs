@@ -27,7 +27,9 @@ try {
 
     const editor = page.getByRole("textbox", { name: "QML source code" });
     const run = page.getByRole("button", { name: "Run", exact: true });
-    const canvas = page.frameLocator("#viewport iframe").locator("canvas").first();
+    const frame = page.frameLocator("#viewport iframe");
+    const canvas = frame.locator("canvas").first();
+    const surface = frame.locator(".qt-window-contents").first();
 
     await editor.fill(`import QtQuick
 import org.kde.plasma.components 2.0 as Old
@@ -51,9 +53,11 @@ Rectangle {
 }`);
     await run.click();
     await status.filter({ hasText: "Preview ready" }).waitFor();
-    const clicked = page.waitForEvent("console", { predicate: (message) => message.text().includes("QML_SMOKE_LOGIN_FAILED") });
-    await canvas.click();
-    await clicked;
+    await canvas.waitFor({ state: "visible" });
+    await Promise.all([
+      page.waitForEvent("console", { predicate: (message) => message.text().includes("QML_SMOKE_LOGIN_FAILED") }),
+      surface.click(),
+    ]);
 
     await editor.fill("import QtQuick\nRectangle { unknownProperty: true }");
     await run.click();
