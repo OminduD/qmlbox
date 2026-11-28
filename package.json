@@ -3,6 +3,22 @@
   "version": "0.1.0",
   "description": "Render interactive Qt Quick QML and SDDM themes in a browser with Qt for WebAssembly",
   "license": "GPL-3.0-only",
+  "keywords": [
+    "qml",
+    "qt",
+    "qt-quick",
+    "webassembly",
+    "wasm",
+    "sddm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OminduD/qml-web-viewer.git"
+  },
+  "homepage": "https://github.com/OminduD/qml-web-viewer#readme",
+  "bugs": {
+    "url": "https://github.com/OminduD/qml-web-viewer/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.cjs",
