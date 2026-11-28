@@ -1,0 +1,58 @@
+/** File names are relative to the theme root and use forward slashes. */
+export type ThemeFileMap = Record<string, Uint8Array>;
+export type ThemeFiles = Record<string, Uint8Array | string>;
+export type ThemeConfigValue = string | number | boolean;
+
+export interface SddmUser {
+  name: string;
+  realName?: string;
+  homeDir?: string;
+  icon?: string;
+  uid?: number;
+  needsPassword?: boolean;
+}
+
+export interface SddmSession {
+  name: string;
+  file?: string;
+  type?: string;
+  exec?: string;
+  comment?: string;
+}
+
+export interface SddmMockConfig {
+  hostName?: string;
+  canPowerOff?: boolean;
+  canReboot?: boolean;
+  canSuspend?: boolean;
+  canHibernate?: boolean;
+  canHybridSleep?: boolean;
+  canSwitchUser?: boolean;
+  loginSucceeds?: boolean;
+  users?: readonly SddmUser[];
+  sessions?: readonly SddmSession[];
+  lastUserIndex?: number;
+  lastSessionIndex?: number;
+  /** Values here override the theme's INI files. */
+  config?: Record<string, ThemeConfigValue>;
+}
+
+export interface QmlViewerOptions {
+  container: HTMLElement;
+  /** Directory containing qtloader.js, qml_engine.js and qml_engine.wasm. Defaults to ./wasm/. */
+  wasmBaseUrl?: string;
+  sddmConfig?: SddmMockConfig;
+  /** Positive upper bound for the viewer's device pixel ratio. Defaults to 2. */
+  maxPixelRatio?: number;
+  onProgress?: (percent: number) => void;
+  onError?: (msg: string) => void;
+}
+
+export interface GitHubRepoOptions {
+  /** Use this when a /tree/ URL has an ambiguous branch name, or to override the default branch. */
+  ref?: string;
+  subdirectory?: string;
+  /** Optional GitHub API token supplied by the caller. */
+  token?: string;
+  signal?: AbortSignal;
+}

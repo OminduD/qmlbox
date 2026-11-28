@@ -1,0 +1,4 @@
+module org.kde.plasma.core
+singleton Theme 2.0 Theme.qml
+singleton Units 2.0 Units.qml
+IconItem 2.0 IconItem.qml

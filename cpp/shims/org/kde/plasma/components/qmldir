@@ -1,0 +1,7 @@
+module org.kde.plasma.components
+Button 2.0 Button.qml
+Button 3.0 Button.qml
+TextField 2.0 TextField.qml
+TextField 3.0 TextField.qml
+Label 2.0 Label.qml
+Label 3.0 Label.qml

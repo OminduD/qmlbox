@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QML Web Viewer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 15px/1.5 "Inter", system-ui, sans-serif;
+      --bg: #101319;
+      --panel: #181d25;
+      --line: #303845;
+      --muted: #9daabc;
+      --text: #edf3fb;
+      --accent: #8ebaff;
+      --error: #ffaeaa;
+      color: var(--text);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1500px; margin: 0 auto; padding: 36px clamp(16px, 4vw, 60px) 48px; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.035em; }
+    h2 { margin: 0; font-size: 15px; }
+    p { margin: 4px 0 0; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 16px; margin-top: 26px; }
+    .panel { display: flex; flex-direction: column; min-width: 0; min-height: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; min-height: 58px; border-bottom: 1px solid var(--line); }
+    .modes { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+    button, .file { font: inherit; font-weight: 600; color: var(--text); border: 1px solid var(--line); background: #242c37; border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+    button:hover, .file:hover { background: #313d4e; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .modes button { border-color: transparent; background: transparent; color: var(--muted); }
+    .modes button[aria-pressed="true"] { background: #26374f; color: #bfdaff; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #13243d; }
+    .primary:hover { background: #b4d2ff; }
+    .mode { padding: 16px; }
+    .code { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    [hidden] { display: none !important; }
+    textarea, input[type="url"] { font: inherit; background: #11161e; color: var(--text); border: 1px solid var(--line); border-radius: 6px; width: 100%; padding: 10px 12px; }
+    textarea { flex: 1; min-height: 360px; resize: vertical; tab-size: 4; font: 13px/1.65 "IBM Plex Mono", ui-monospace, monospace; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .actions output { color: var(--muted); font-size: 13px; }
+    .field-label { display: block; font-weight: 600; margin: 0 0 8px; }
+    .file { display: inline-flex; align-items: center; margin: 10px 0 0; }
+    .file input { inline-size: 1px; block-size: 1px; opacity: 0; position: absolute; }
+    .drop { margin-top: 18px; padding: 28px 16px; text-align: center; border: 1px dashed #52627a; border-radius: 8px; }
+    .drop[data-dragging] { background: #223755; border-color: var(--accent); }
+    form input { margin-bottom: 12px; }
+    #viewport { flex: 1 1 0; min-height: 460px; position: relative; background: #161b22; }
+    #viewport iframe { position: absolute; inset: 0; }
+    #status { font-size: 13px; color: var(--muted); text-align: right; }
+    #status[data-error] { color: var(--error); }
+    progress { display: block; width: 100%; height: 4px; border: 0; accent-color: var(--accent); }
+    details { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--error); }
+    summary { cursor: pointer; }
+    pre { margin-bottom: 0; font-size: 12px; max-height: 140px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 850px) {
+      .workspace { grid-template-columns: 1fr; }
+      .panel { min-height: 0; }
+      #viewport { min-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>QML Web Viewer</h1>
+      <p>Preview interactive QML and SDDM themes in your browser.</p>
+    </header>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="source-title">
+        <div class="panel-header"><h2 id="source-title">Source</h2></div>
+        <div class="modes" role="group" aria-label="Source type">
+          <button type="button" aria-pressed="true" data-mode="code">QML code</button>
+          <button type="button" aria-pressed="false" data-mode="single">QML file</button>
+          <button type="button" aria-pressed="false" data-mode="theme">Folder / ZIP</button>
+          <button type="button" aria-pressed="false" data-mode="github">GitHub</button>
+        </div>
+
+        <div class="mode code" id="code">
+          <textarea id="editor" aria-label="QML source code" spellcheck="false" autocapitalize="off"></textarea>
+          <div class="actions">
+            <button type="button" class="primary" id="run">Run</button>
+            <button type="button" id="share">Copy share link</button>
+            <output id="share-status" aria-live="polite"></output>
+          </div>
+        </div>
+        <div class="mode" id="single" hidden>
+          <p>Open one QML file. Use a folder or ZIP for related components and assets.</p>
+          <label class="file">Choose QML file <input type="file" id="qml-file" accept=".qml"></label>
+        </div>
+        <div class="mode" id="theme" hidden>
+          <p>Upload an SDDM theme with its directory structure intact.</p>
+          <label class="file">Choose theme folder <input type="file" id="folder" webkitdirectory multiple></label>
+          <div class="drop" id="drop">
+            <p>Drop a ZIP archive here</p>
+            <label class="file">Browse ZIP files <input type="file" id="zip" accept=".zip,application/zip"></label>
+          </div>
+        </div>
+        <form class="mode" id="github" hidden>
+          <label class="field-label" for="repo-url">Repository or theme folder URL</label>
+          <input id="repo-url" type="url" placeholder="https://github.com/owner/theme" required>
+          <div class="actions">
+            <button type="submit" class="primary">Load repository</button>
+            <button type="button" id="sample">Load Maldives sample</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="preview-title">
+        <div class="panel-header">
+          <h2 id="preview-title">Preview</h2>
+          <output id="status" aria-live="polite">Starting Qt…</output>
+        </div>
+        <progress id="progress" max="100" value="0" aria-label="Qt download progress"></progress>
+        <div id="viewport"></div>
+        <details id="diagnostics" hidden>
+          <summary>QML diagnostics</summary>
+          <pre id="messages"></pre>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { QmlViewer, fromSingleFile, fromFolderInput, fromZipFile, fromGitHubRepo } from "../src/index.ts";
+
+    const starter = `import QtQuick
+import QtQuick.Controls
+
+Rectangle {
+    color: "#172133"
+    property int clicks: 0
+
+    Column {
+        anchors.centerIn: parent
+        spacing: 16
+
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            color: "#e6f0fe"
+            font.pixelSize: 29
+            text: "Hello, QML!"
+        }
+
+        Button {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Clicks: " + clicks
+            onClicked: clicks++
+        }
+    }
+}`;
+
+    const byId = (id) => document.getElementById(id);
+    const editor = byId("editor");
+    const status = byId("status");
+    const progress = byId("progress");
+    const diagnostics = byId("diagnostics");
+    const messages = byId("messages");
+    const repoUrl = byId("repo-url");
+    const sample = "https://github.com/sddm/sddm/tree/develop/data/themes/maldives";
+
+    function setStatus(text, error = false) {
+      status.textContent = text;
+      status.toggleAttribute("data-error", error);
+    }
+
+    const viewer = new QmlViewer({
+      container: byId("viewport"),
+      wasmBaseUrl: new URL("../wasm/", document.baseURI).href,
+      onProgress(percent) {
+        progress.hidden = percent === 100;
+        progress.value = percent;
+        if (percent < 100) setStatus(`Loading Qt… ${percent}%`);
+      },
+      onError(message) {
+        diagnostics.hidden = false;
+        messages.textContent += (messages.textContent ? "\n" : "") + message;
+      },
+    });
+
+    let current;
+    async function preview(label, load) {
+      current?.abort();
+      const controller = current = new AbortController();
+      diagnostics.hidden = true;
+      messages.textContent = "";
+      setStatus(label);
+
+      try {
+        await load(controller.signal);
+        if (!controller.signal.aborted) setStatus("Preview ready");
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setStatus(error instanceof Error ? error.message : String(error), true);
+        }
+      }
+    }
+
+    function previewFiles(label, load) {
+      return preview(label, async (signal) => {
+        const files = await load(signal);
+        if (!signal.aborted) await viewer.renderThemeFiles(files);
+      });
+    }
+
+    function run() {
+      const source = editor.value;
+      return preview("Rendering QML…", () => viewer.renderCode(source));
+    }
+
+    function readHash() {
+      return new URLSearchParams(location.hash.slice(1)).get("code");
+    }
+
+    editor.value = readHash() ?? starter;
+    window.addEventListener("hashchange", () => {
+      const source = readHash();
+      if (source !== null) {
+        editor.value = source;
+        run();
+      }
+    });
+
+    byId("run").addEventListener("click", run);
+    editor.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        run();
+      }
+    });
+
+    byId("share").addEventListener("click", async () => {
+      const url = new URL(location.href);
+      url.hash = new URLSearchParams({ code: editor.value }).toString();
+      history.replaceState(null, "", url);
+      try {
+        await navigator.clipboard.writeText(url.href);
+        byId("share-status").textContent = "Link copied";
+      } catch {
+        byId("share-status").textContent = "Link updated in the address bar";
+      }
+    });
+
+    const modes = [...document.querySelectorAll("[data-mode]")];
+    for (const button of modes) {
+      button.addEventListener("click", () => {
+        for (const option of modes) {
+          const selected = option === button;
+          option.setAttribute("aria-pressed", String(selected));
+          byId(option.dataset.mode).hidden = !selected;
+        }
+      });
+    }
+
+    byId("qml-file").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (file) previewFiles("Reading QML file…", () => fromSingleFile(file));
+      event.target.value = "";
+    });
+    byId("folder").addEventListener("change", (event) => {
+      const files = Array.from(event.target.files);
+      if (files.length) previewFiles("Reading theme folder…", () => fromFolderInput(files));
+      event.target.value = "";
+    });
+    byId("zip").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (file) previewFiles("Reading ZIP archive…", () => fromZipFile(file));
+      event.target.value = "";
+    });
+
+    const drop = byId("drop");
+    drop.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      drop.setAttribute("data-dragging", "");
+    });
+    drop.addEventListener("dragleave", (event) => {
+      if (!drop.contains(event.relatedTarget)) drop.removeAttribute("data-dragging");
+    });
+    drop.addEventListener("drop", (event) => {
+      event.preventDefault();
+      drop.removeAttribute("data-dragging");
+      const file = event.dataTransfer.files[0];
+      if (file) previewFiles("Reading ZIP archive…", () => fromZipFile(file));
+    });
+
+    byId("github").addEventListener("submit", (event) => {
+      event.preventDefault();
+      previewFiles("Downloading repository…", (signal) => fromGitHubRepo(repoUrl.value.trim(), { signal }));
+    });
+    byId("sample").addEventListener("click", () => {
+      repoUrl.value = sample;
+      previewFiles("Downloading Maldives…", (signal) =>
+        fromGitHubRepo(sample, { ref: "develop", subdirectory: "data/themes/maldives", signal }));
+    });
+
+    run();
+  </script>
+</body>
+</html>

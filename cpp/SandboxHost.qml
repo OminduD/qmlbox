@@ -1,0 +1,188 @@
+import QtQuick
+import QtQuick.Controls
+import QtQml.Models
+
+FocusScope {
+    id: host
+    focus: true
+
+    property string errorText: ""
+    readonly property bool loadSucceeded: themeLoader.status === Loader.Ready
+    readonly property QtObject loadedObject: themeLoader.item
+
+    property var sddm: QtObject {
+        property string hostName: "qml-preview"
+        property bool canPowerOff: true
+        property bool canReboot: true
+        property bool canSuspend: true
+        property bool canHibernate: false
+        property bool canHybridSleep: false
+        property bool canSwitchUser: false
+        property bool loginSucceeds: false
+
+        signal loginFailed()
+        signal loginSucceeded()
+        signal informationMessage(string message)
+
+        function login(user, password, session) {
+            if (loginSucceeds)
+                loginSucceeded()
+            else
+                loginFailed()
+        }
+
+        function powerOff() { if (canPowerOff) informationMessage(qsTr("Mock power off")) }
+        function reboot() { if (canReboot) informationMessage(qsTr("Mock restart")) }
+        function suspend() { if (canSuspend) informationMessage(qsTr("Mock suspend")) }
+        function hibernate() { if (canHibernate) informationMessage(qsTr("Mock hibernate")) }
+        function hybridSleep() { if (canHybridSleep) informationMessage(qsTr("Mock hybrid sleep")) }
+    }
+
+    property ListModel userModel: ListModel {
+        property int lastIndex: -1
+        readonly property string lastUser: lastIndex >= 0 && lastIndex < count ? get(lastIndex).name : ""
+        readonly property string lastUserName: lastUser
+        readonly property bool containsAllUsers: true
+    }
+
+    property ListModel sessionModel: ListModel {
+        property int lastIndex: -1
+    }
+
+    property var config: ({})
+    property QtObject keyboard: QtObject {
+        readonly property bool enabled: false
+        property bool capsLock: false
+        property int currentLayout: 0
+        readonly property var layouts: []
+    }
+    readonly property bool primaryScreen: true
+    property QtObject screenModel: QtObject {
+        readonly property int primary: 0
+        readonly property int count: 1
+        function geometry(index) { return Qt.rect(0, 0, host.width, host.height) }
+    }
+
+    function configObject(values) {
+        const result = Object.create(null)
+        for (const key of Object.keys(values))
+            result[key] = values[key]
+
+        result.stringValue = function(key) {
+            return Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : ""
+        }
+        result.intValue = function(key) {
+            const value = Number(values[key])
+            return Number.isFinite(value) ? Math.trunc(value) : 0
+        }
+        result.realValue = function(key) {
+            const value = Number(values[key])
+            return Number.isFinite(value) ? value : 0
+        }
+        result.boolValue = function(key) {
+            const value = String(values[key] ?? "").toLowerCase()
+            return value !== "" && value !== "0" && value !== "false"
+        }
+        result.value = function(key, fallback) {
+            return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : fallback
+        }
+        return result
+    }
+
+    function applySddmConfig(values) {
+        sddm.hostName = values.hostName ?? "qml-preview"
+        sddm.canPowerOff = values.canPowerOff ?? true
+        sddm.canReboot = values.canReboot ?? true
+        sddm.canSuspend = values.canSuspend ?? true
+        sddm.canHibernate = values.canHibernate ?? false
+        sddm.canHybridSleep = values.canHybridSleep ?? false
+        sddm.canSwitchUser = values.canSwitchUser ?? false
+        sddm.loginSucceeds = values.loginSucceeds ?? false
+        config = configObject(values.config ?? {})
+
+        userModel.lastIndex = -1
+        userModel.clear()
+        for (const user of (values.users ?? [])) {
+            userModel.append({
+                name: user.name,
+                realName: user.realName ?? user.name,
+                homeDir: user.homeDir ?? ("/home/" + user.name),
+                icon: user.icon ?? "",
+                uid: user.uid ?? 1000,
+                needsPassword: user.needsPassword ?? true
+            })
+        }
+        userModel.lastIndex = Math.max(-1, Math.min(userModel.count - 1, values.lastUserIndex ?? 0))
+
+        sessionModel.lastIndex = -1
+        sessionModel.clear()
+        for (const session of (values.sessions ?? [])) {
+            sessionModel.append({
+                name: session.name,
+                file: session.file ?? "",
+                type: session.type ?? "",
+                exec: session.exec ?? "",
+                comment: session.comment ?? ""
+            })
+        }
+        sessionModel.lastIndex = Math.max(-1, Math.min(sessionModel.count - 1, values.lastSessionIndex ?? 0))
+    }
+
+    function unload() {
+        themeLoader.source = ""
+        errorText = ""
+    }
+
+    function loadFromFile(url) {
+        unload()
+        themeLoader.source = url
+    }
+
+    Loader {
+        id: themeLoader
+        anchors.fill: parent
+        focus: true
+        asynchronous: false
+    }
+
+    Rectangle {
+        id: overlay
+        anchors.fill: parent
+        visible: host.errorText.length > 0
+        color: "#161b22"
+
+        Column {
+            anchors.centerIn: parent
+            width: Math.max(1, Math.min(parent.width - 32, 540))
+            spacing: 12
+
+            Label {
+                text: qsTr("QML preview failed")
+                color: "#f0f6fc"
+                font.pixelSize: 19
+                font.bold: true
+            }
+
+            ScrollView {
+                width: parent.width
+                height: Math.max(30, Math.min(errorLabel.implicitHeight + 8, overlay.height - 120))
+                contentWidth: availableWidth
+                clip: true
+
+                Label {
+                    id: errorLabel
+                    width: parent ? parent.width : 0
+                    text: host.errorText
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WrapAnywhere
+                    color: "#ff9b95"
+                }
+            }
+
+            Button {
+                text: qsTr("Dismiss")
+                onClicked: host.errorText = ""
+            }
+        }
+    }
+}
