@@ -22,6 +22,8 @@ interface QtLoaderConfig {
 }
 
 interface QtWindow extends Window {
+  Array: ArrayConstructor;
+  Promise: PromiseConstructor;
   qtLoad?: (config: QtLoaderConfig) => Promise<EmscriptenModule>;
   qml_engine_entry?: QtLoaderConfig["qt"]["entryFunction"];
   createQtAppInstance?: QtLoaderConfig["qt"]["entryFunction"];
@@ -153,9 +155,10 @@ export async function loadWasmRuntime(
       if (!signal.aborted) onError(message);
     }),
     qt: {
-      containerElements: [screen],
+      // Emscripten val::isArray() checks `instanceof global("Array")` in the iframe's realm.
+      containerElements: win.Array.of(screen),
       entryFunction,
-      module: Promise.resolve(wasm),
+      module: win.Promise.resolve(wasm),
       onExit: ({ crashed, code, text }) => {
         if (!signal.aborted && (crashed || code)) onError(text || `The Qt runtime exited (${code ?? "unknown error"}).`);
       },

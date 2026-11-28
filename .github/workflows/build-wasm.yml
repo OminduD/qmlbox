@@ -25,11 +25,6 @@ jobs:
           outputs: type=local,dest=wasm
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Inspect generated WebAssembly artifacts
-        run: |
-          ls -lh wasm
-          head -n 15 wasm/qml_engine.js
-          tail -n 20 wasm/qml_engine.js
       - run: npm ci
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
