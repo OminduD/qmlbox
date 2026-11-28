@@ -140,7 +140,9 @@ export async function loadWasmRuntime(
 
   const entryFunction = win.qml_engine_entry ?? win.createQtAppInstance;
   if (typeof win.qtLoad !== "function" || typeof entryFunction !== "function") {
-    throw new Error("The Qt scripts did not expose the expected WebAssembly entry points.");
+    throw new Error(
+      `The Qt scripts did not expose the expected WebAssembly entry points (qtLoad=${typeof win.qtLoad}, qml_engine_entry=${typeof win.qml_engine_entry}, createQtAppInstance=${typeof win.createQtAppInstance}).`,
+    );
   }
 
   progress(95);
