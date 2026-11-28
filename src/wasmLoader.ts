@@ -23,6 +23,7 @@ interface QtLoaderConfig {
 
 interface QtWindow extends Window {
   qtLoad?: (config: QtLoaderConfig) => Promise<EmscriptenModule>;
+  qml_engine_entry?: QtLoaderConfig["qt"]["entryFunction"];
   createQtAppInstance?: QtLoaderConfig["qt"]["entryFunction"];
 }
 
@@ -137,7 +138,8 @@ export async function loadWasmRuntime(
   ]);
   signal.throwIfAborted();
 
-  if (typeof win.qtLoad !== "function" || typeof win.createQtAppInstance !== "function") {
+  const entryFunction = win.qml_engine_entry ?? win.createQtAppInstance;
+  if (typeof win.qtLoad !== "function" || typeof entryFunction !== "function") {
     throw new Error("The Qt scripts did not expose the expected WebAssembly entry points.");
   }
 
@@ -150,7 +152,7 @@ export async function loadWasmRuntime(
     }),
     qt: {
       containerElements: [screen],
-      entryFunction: win.createQtAppInstance,
+      entryFunction,
       module: Promise.resolve(wasm),
       onExit: ({ crashed, code, text }) => {
         if (!signal.aborted && (crashed || code)) onError(text || `The Qt runtime exited (${code ?? "unknown error"}).`);

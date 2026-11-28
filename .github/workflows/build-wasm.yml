@@ -2,8 +2,6 @@ name: Build Qt WebAssembly and npm package
 
 on:
   push:
-    branches:
-      - main
   pull_request:
   workflow_dispatch:
 
