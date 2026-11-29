@@ -1,0 +1,24 @@
+module Qt.labs.platform
+
+singleton StandardPaths 1.0 StandardPaths.qml
+singleton StandardPaths 1.1 StandardPaths.qml
+Dialog 1.0 ../../../QtQuick/Dialogs/BaseDialog.qml
+Dialog 1.1 ../../../QtQuick/Dialogs/BaseDialog.qml
+MessageDialog 1.0 ../../../QtQuick/Dialogs/BaseDialog.qml
+MessageDialog 1.1 ../../../QtQuick/Dialogs/BaseDialog.qml
+FileDialog 1.0 ../../../QtQuick/Dialogs/BaseDialog.qml
+FileDialog 1.1 ../../../QtQuick/Dialogs/BaseDialog.qml
+ColorDialog 1.0 ../../../QtQuick/Dialogs/BaseDialog.qml
+ColorDialog 1.1 ../../../QtQuick/Dialogs/BaseDialog.qml
+FontDialog 1.0 ../../../QtQuick/Dialogs/BaseDialog.qml
+FontDialog 1.1 ../../../QtQuick/Dialogs/BaseDialog.qml
+FolderDialog 1.0 ../../../QtQuick/Dialogs/BaseDialog.qml
+FolderDialog 1.1 ../../../QtQuick/Dialogs/BaseDialog.qml
+Menu 1.0 PlatformMenu.qml
+Menu 1.1 PlatformMenu.qml
+MenuItem 1.0 PlatformMenuItem.qml
+MenuItem 1.1 PlatformMenuItem.qml
+MenuSeparator 1.0 PlatformMenuSeparator.qml
+MenuSeparator 1.1 PlatformMenuSeparator.qml
+SystemTrayIcon 1.0 SystemTrayIcon.qml
+SystemTrayIcon 1.1 SystemTrayIcon.qml

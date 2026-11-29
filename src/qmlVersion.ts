@@ -7,11 +7,15 @@ const QT_QUICK_2_MODULES = new Set([
   "QtQuick.Window",
   "QtQuick.Controls",
   "QtQuick.Controls.Basic",
+  "QtQuick.Dialogs",
   "QtQuick.VirtualKeyboard",
   "QtQuick.VirtualKeyboard.Settings",
+  "QtQuick.VirtualKeyboard.Styles",
   "QtQml",
   "QtQml.Models",
   "QtQml.WorkerScript",
+  "Qt.labs.folderlistmodel",
+  "Qt.labs.settings",
 ]);
 
 const QT_LAYOUT_MODULES = new Set([

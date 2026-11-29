@@ -1,0 +1,21 @@
+module org.kde.kirigami
+singleton Theme 2.0 ../plasma/core/Theme.qml
+singleton Theme 2.20 ../plasma/core/Theme.qml
+singleton Units 2.0 ../plasma/core/Units.qml
+singleton Units 2.20 ../plasma/core/Units.qml
+Action 2.0 Action.qml
+Action 2.20 Action.qml
+Heading 2.0 ../plasma/extras/Heading.qml
+Heading 2.20 ../plasma/extras/Heading.qml
+Icon 2.0 ../plasma/core/IconItem.qml
+Icon 2.20 ../plasma/core/IconItem.qml
+InlineMessage 2.0 InlineMessage.qml
+InlineMessage 2.20 InlineMessage.qml
+OverlaySheet 2.0 ../plasma/components/Page.qml
+OverlaySheet 2.20 ../plasma/components/Page.qml
+Page 2.0 ../plasma/components/Page.qml
+Page 2.20 ../plasma/components/Page.qml
+PlaceholderMessage 2.0 ../plasma/extras/PlaceholderMessage.qml
+PlaceholderMessage 2.20 ../plasma/extras/PlaceholderMessage.qml
+Separator 2.0 Separator.qml
+Separator 2.20 Separator.qml

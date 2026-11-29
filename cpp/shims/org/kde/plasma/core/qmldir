@@ -1,4 +1,17 @@
 module org.kde.plasma.core
 singleton Theme 2.0 Theme.qml
+singleton Theme 2.1 Theme.qml
 singleton Units 2.0 Units.qml
+singleton Units 2.1 Units.qml
+DataSource 2.0 DataSource.qml
+DataSource 2.1 DataSource.qml
+Dialog 2.0 Dialog.qml
+Dialog 2.1 Dialog.qml
+FrameSvgItem 2.0 FrameSvgItem.qml
+FrameSvgItem 2.1 FrameSvgItem.qml
 IconItem 2.0 IconItem.qml
+IconItem 2.1 IconItem.qml
+Svg 2.0 Svg.qml
+Svg 2.1 Svg.qml
+SvgItem 2.0 SvgItem.qml
+SvgItem 2.1 SvgItem.qml

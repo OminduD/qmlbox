@@ -1,0 +1,11 @@
+module org.kde.plasma.extras
+DescriptiveLabel 2.0 ../components/Label.qml
+DescriptiveLabel 3.0 ../components/Label.qml
+Heading 2.0 Heading.qml
+Heading 3.0 Heading.qml
+Menu 2.0 ../components/Menu.qml
+Menu 3.0 ../components/Menu.qml
+PlaceholderMessage 2.0 PlaceholderMessage.qml
+PlaceholderMessage 3.0 PlaceholderMessage.qml
+ScrollArea 2.0 ../components/ScrollView.qml
+ScrollArea 3.0 ../components/ScrollView.qml

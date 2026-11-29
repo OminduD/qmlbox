@@ -1,26 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const shimRoot = new URL("../cpp/shims/", import.meta.url);
-const modules = [
-  "QtMultimedia",
-  "Qt5Compat/GraphicalEffects",
-  "QtGraphicalEffects",
-  "QtQuick/VirtualKeyboard",
-  "QtQuick/VirtualKeyboard/Settings",
-];
+const shimRoot = path.resolve(new URL("../cpp/shims/", import.meta.url).pathname);
 
-const entries = [];
-for (const mod of modules) {
-  const dir = new URL(`${mod}/`, shimRoot);
-  for (const name of fs.readdirSync(dir).sort()) {
-    const filePath = path.join(dir.pathname, name);
-    if (!fs.statSync(filePath).isFile()) continue;
-    const content = fs.readFileSync(filePath, "utf8");
-    entries.push([`${mod}/${name}`, content]);
+function collectShimFiles(dir, prefix = "") {
+  const entries = [];
+  for (const dirent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const relPath = prefix ? `${prefix}/${dirent.name}` : dirent.name;
+    const fullPath = path.join(dir, dirent.name);
+    if (dirent.isDirectory()) {
+      entries.push(...collectShimFiles(fullPath, relPath));
+    } else if (dirent.isFile() && (dirent.name === "qmldir" || dirent.name.endsWith(".qml"))) {
+      entries.push([relPath, fs.readFileSync(fullPath, "utf8")]);
+    }
   }
+  return entries;
 }
 
+const entries = collectShimFiles(shimRoot);
 const out = `// Generated from cpp/shims/ by scripts/sync-shims.mjs — do not edit by hand.
 export const FALLBACK_QML_SHIMS: Readonly<Record<string, string>> = ${JSON.stringify(Object.fromEntries(entries), null, 2)};
 `;

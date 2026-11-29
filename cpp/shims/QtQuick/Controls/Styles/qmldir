@@ -1,0 +1,22 @@
+module QtQuick.Controls.Styles
+
+ButtonStyle 1.0 BaseStyle.qml
+ButtonStyle 1.4 BaseStyle.qml
+CheckBoxStyle 1.0 BaseStyle.qml
+CheckBoxStyle 1.4 BaseStyle.qml
+ComboBoxStyle 1.0 BaseStyle.qml
+ComboBoxStyle 1.4 BaseStyle.qml
+MenuStyle 1.0 BaseStyle.qml
+MenuStyle 1.4 BaseStyle.qml
+ProgressBarStyle 1.0 BaseStyle.qml
+ProgressBarStyle 1.4 BaseStyle.qml
+RadioButtonStyle 1.0 BaseStyle.qml
+RadioButtonStyle 1.4 BaseStyle.qml
+ScrollViewStyle 1.0 BaseStyle.qml
+ScrollViewStyle 1.4 BaseStyle.qml
+SliderStyle 1.0 BaseStyle.qml
+SliderStyle 1.4 BaseStyle.qml
+SwitchStyle 1.0 BaseStyle.qml
+SwitchStyle 1.4 BaseStyle.qml
+TextFieldStyle 1.0 BaseStyle.qml
+TextFieldStyle 1.4 BaseStyle.qml

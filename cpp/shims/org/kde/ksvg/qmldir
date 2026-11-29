@@ -1,0 +1,4 @@
+module org.kde.ksvg
+FrameSvgItem 1.0 ../plasma/core/FrameSvgItem.qml
+Svg 1.0 ../plasma/core/Svg.qml
+SvgItem 1.0 ../plasma/core/SvgItem.qml

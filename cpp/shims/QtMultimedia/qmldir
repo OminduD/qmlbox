@@ -1,5 +1,11 @@
 module QtMultimedia
 
+Audio 1.0 Audio.qml
+Audio 5.0 Audio.qml
+Audio 5.7 Audio.qml
+Audio 5.12 Audio.qml
+Audio 5.15 Audio.qml
+Audio 6.0 Audio.qml
 AudioOutput 1.0 AudioOutput.qml
 AudioOutput 6.0 AudioOutput.qml
 MediaDevices 1.0 MediaDevices.qml
@@ -22,6 +28,12 @@ PlaylistItem 5.7 PlaylistItem.qml
 PlaylistItem 5.12 PlaylistItem.qml
 PlaylistItem 5.15 PlaylistItem.qml
 PlaylistItem 6.0 PlaylistItem.qml
+SoundEffect 1.0 SoundEffect.qml
+SoundEffect 5.0 SoundEffect.qml
+SoundEffect 5.7 SoundEffect.qml
+SoundEffect 5.12 SoundEffect.qml
+SoundEffect 5.15 SoundEffect.qml
+SoundEffect 6.0 SoundEffect.qml
 Video 1.0 Video.qml
 Video 5.0 Video.qml
 Video 5.7 Video.qml

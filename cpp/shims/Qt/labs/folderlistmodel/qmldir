@@ -1,0 +1,7 @@
+module Qt.labs.folderlistmodel
+
+FolderListModel 1.0 FolderListModel.qml
+FolderListModel 2.0 FolderListModel.qml
+FolderListModel 2.12 FolderListModel.qml
+FolderListModel 2.15 FolderListModel.qml
+FolderListModel 6.0 FolderListModel.qml
