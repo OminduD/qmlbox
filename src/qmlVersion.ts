@@ -8,6 +8,7 @@ const QT_QUICK_2_MODULES = new Set([
   "QtQuick.Controls",
   "QtQuick.Controls.Basic",
   "QtQuick.VirtualKeyboard",
+  "QtQuick.VirtualKeyboard.Settings",
   "QtQml",
   "QtQml.Models",
   "QtQml.WorkerScript",

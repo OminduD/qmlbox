@@ -1,0 +1,8 @@
+module QtQuick.VirtualKeyboard.Settings
+
+singleton VirtualKeyboardSettings 1.0 VirtualKeyboardSettings.qml
+singleton VirtualKeyboardSettings 2.0 VirtualKeyboardSettings.qml
+singleton VirtualKeyboardSettings 2.2 VirtualKeyboardSettings.qml
+singleton VirtualKeyboardSettings 2.12 VirtualKeyboardSettings.qml
+singleton VirtualKeyboardSettings 2.15 VirtualKeyboardSettings.qml
+singleton VirtualKeyboardSettings 6.0 VirtualKeyboardSettings.qml

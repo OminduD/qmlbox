@@ -7,6 +7,7 @@ const modules = [
   "Qt5Compat/GraphicalEffects",
   "QtGraphicalEffects",
   "QtQuick/VirtualKeyboard",
+  "QtQuick/VirtualKeyboard/Settings",
 ];
 
 const entries = [];
@@ -14,6 +15,7 @@ for (const mod of modules) {
   const dir = new URL(`${mod}/`, shimRoot);
   for (const name of fs.readdirSync(dir).sort()) {
     const filePath = path.join(dir.pathname, name);
+    if (!fs.statSync(filePath).isFile()) continue;
     const content = fs.readFileSync(filePath, "utf8");
     entries.push([`${mod}/${name}`, content]);
   }
