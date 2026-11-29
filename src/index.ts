@@ -16,6 +16,10 @@ export type * from "./types";
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
+const DEFAULT_US_FLAG_PNG = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAYAAAAMJL+VAAAARElEQVR42mPQCZr3nxh8xsKJLMwA0gwChGiKLCAG//j1hyxMtA8osmA0DgY2Dsj1OtFBRHMLyPU60UFEcwtG42DA4wAAfkR78ZM7yjEAAAAASUVORK5CYII="),
+  (ch) => ch.charCodeAt(0),
+);
 
 function resolveDefaultWasmBaseUrl(): string {
   const viteBase = (globalThis as { __QMLBOX_WASM_BASE_URL__?: string }).__QMLBOX_WASM_BASE_URL__;
@@ -147,6 +151,8 @@ export class QmlViewer {
       this.runtime = runtime;
       this.mediaBridge.attach(runtime);
       runtime.FS.mkdirTree(workspace);
+      runtime.FS.mkdirTree("/usr/share/sddm/flags");
+      runtime.FS.writeFile("/usr/share/sddm/flags/us.png", DEFAULT_US_FLAG_PNG);
       runtime.updateSddmConfig(this.mockJson());
       this.syncVisibility();
       this.options.onProgress?.(100);
