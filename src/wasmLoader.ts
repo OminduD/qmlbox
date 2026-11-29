@@ -24,6 +24,7 @@ interface QtLoaderConfig {
 interface QtWindow extends Window {
   Array: ArrayConstructor;
   Promise: PromiseConstructor;
+  console: Console;
   qtLoad?: (config: QtLoaderConfig) => Promise<EmscriptenModule>;
   qml_engine_entry?: QtLoaderConfig["qt"]["entryFunction"];
   createQtAppInstance?: QtLoaderConfig["qt"]["entryFunction"];
@@ -106,11 +107,25 @@ export async function loadWasmRuntime(
   signal: AbortSignal,
   progress: (percent: number) => void,
   onError: (message: string) => void,
+  onConsoleMessage?: (text: string) => boolean,
+  onWarning?: (message: string) => void,
 ): Promise<EmscriptenModule> {
   const doc = frame.contentDocument;
   const win = frame.contentWindow as QtWindow | null;
   const parentWindow = frame.ownerDocument.defaultView;
   if (!doc || !win || !parentWindow) throw new Error("Could not open the Qt viewer frame.");
+
+  if (onConsoleMessage) {
+    const wrapConsole = (method: "log" | "debug") => {
+      const original = win.console[method].bind(win.console);
+      win.console[method] = (...args: unknown[]) => {
+        const text = args.map((arg) => (typeof arg === "string" ? arg : String(arg))).join(" ");
+        if (!onConsoleMessage(text)) original(...args);
+      };
+    };
+    wrapConsole("log");
+    wrapConsole("debug");
+  }
 
   // Qt uses the frame's window.devicePixelRatio to size the physical canvas.
   Object.defineProperty(win, "devicePixelRatio", {
@@ -152,7 +167,7 @@ export async function loadWasmRuntime(
   const runtime = await untilAborted(win.qtLoad({
     locateFile: locate,
     qmlViewerWarning: (message) => queueMicrotask(() => {
-      if (!signal.aborted) onError(message);
+      if (!signal.aborted) (onWarning ?? onError)(message);
     }),
     qt: {
       // Emscripten val::isArray() checks `instanceof global("Array")` in the iframe's realm.

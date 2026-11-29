@@ -1,4 +1,6 @@
+import { getLazyAssets, loadReferencedLazyAssets, setLazyAssets } from "./lazyFiles";
 import { fromCodeString, normalizePath } from "./loaders";
+import { MediaBridge, MEDIA_FS_DIR, prepareBrowserMediaFiles } from "./mediaBridge";
 import { FALLBACK_QML_SHIMS } from "./qmlShims";
 import { normalizeQmlVersion, SUPPORTED_QML_VERSIONS, transformQmlImports } from "./qmlVersion";
 import { resolveTheme } from "./sddmParser";
@@ -14,6 +16,22 @@ export type * from "./types";
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
+
+function resolveDefaultWasmBaseUrl(): string {
+  const viteBase = (globalThis as { __QMLBOX_WASM_BASE_URL__?: string }).__QMLBOX_WASM_BASE_URL__;
+  if (viteBase) return viteBase;
+
+  try {
+    if (typeof process !== "undefined" && process.env.NEXT_PUBLIC_QMLBOX_WASM_BASE_URL) {
+      return process.env.NEXT_PUBLIC_QMLBOX_WASM_BASE_URL;
+    }
+  } catch {
+    // Ignore environments without process.
+  }
+
+  const version = typeof __QMLBOX_VERSION__ !== "undefined" ? __QMLBOX_VERSION__ : "0.1.1";
+  return `https://cdn.jsdelivr.net/npm/qmlbox@${version}/wasm/`;
+}
 
 const workspace = "/workspace";
 const defaults: SddmMockConfig = {
@@ -51,6 +69,8 @@ function prepareFiles(files: ThemeFiles): { files: ThemeFiles; directories: Set<
   for (const directory of directories) {
     if (Object.hasOwn(normalized, directory)) throw new Error(`A theme path is both a file and a directory: ${directory}`);
   }
+  const lazy = getLazyAssets(files);
+  if (lazy) setLazyAssets(normalized, lazy);
   return { files: normalized, directories };
 }
 
@@ -65,6 +85,8 @@ export class QmlViewer {
   private sddmConfig?: SddmMockConfig;
   private themeConfig?: Record<string, string>;
   private qmlVersion: QmlVersion;
+  private showWarnings: boolean;
+  private readonly mediaBridge = new MediaBridge();
   private generation = 0;
   private destroyed = false;
   private inViewport = true;
@@ -73,6 +95,7 @@ export class QmlViewer {
     this.document = options.container.ownerDocument;
     this.sddmConfig = options.sddmConfig;
     this.qmlVersion = normalizeQmlVersion(options.qmlVersion);
+    this.showWarnings = options.showWarnings ?? true;
     this.maxPixelRatio = options.maxPixelRatio ?? 2;
     if (!Number.isFinite(this.maxPixelRatio) || this.maxPixelRatio <= 0) {
       throw new RangeError("maxPixelRatio must be a positive finite number.");
@@ -89,7 +112,7 @@ export class QmlViewer {
     await Promise.resolve();
     if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
 
-    const { container, wasmBaseUrl = "./wasm/" } = this.options;
+    const { container, wasmBaseUrl = resolveDefaultWasmBaseUrl() } = this.options;
     const controller = this.controller = new AbortController();
     const frame = this.frame = this.document.createElement("iframe");
     frame.title = "Interactive QML preview";
@@ -114,12 +137,15 @@ export class QmlViewer {
         controller.signal,
         (percent) => this.options.onProgress?.(percent),
         this.reportError,
+        (line) => this.mediaBridge.handleConsoleLine(line),
+        this.reportWarning,
       );
       if (controller.signal.aborted) {
         runtime.shutdown();
         controller.signal.throwIfAborted();
       }
       this.runtime = runtime;
+      this.mediaBridge.attach(runtime);
       runtime.FS.mkdirTree(workspace);
       runtime.updateSddmConfig(this.mockJson());
       this.syncVisibility();
@@ -146,26 +172,40 @@ export class QmlViewer {
     }
 
     await this.init();
+    const lazyAssets = getLazyAssets(prepared.files);
+    if (lazyAssets?.size) {
+      await loadReferencedLazyAssets(prepared.files, theme.config, this.sddmConfig?.config);
+    }
+    const mediaFiles = await prepareBrowserMediaFiles(prepared.files);
     const runtime = this.runtime;
     if (!runtime) throw new Error("This QmlViewer has been destroyed.");
 
     // Give relative assets a fresh URL so Qt's image cache cannot return an old file.
     const root = `${workspace}/theme-${++this.generation}`;
+    const importRoot = theme.root ? `${root}/${theme.root.slice(0, -1)}` : root;
     try {
       const config = this.mockJson(theme.config);
       if (!runtime.clearWorkspace()) throw new Error("Could not clear the Qt workspace.");
+      this.mediaBridge.setThemeContext(importRoot, mediaFiles, lazyAssets);
       runtime.FS.mkdirTree(root);
       for (const dir of prepared.directories) runtime.FS.mkdirTree(`${root}/${dir}`);
-      for (const [path, data] of Object.entries(prepared.files)) {
-        const content = targetVersion !== "auto" && /\.qml$/i.test(path)
+      for (const [path, data] of Object.entries(mediaFiles)) {
+        const slash = path.lastIndexOf("/");
+        if (slash > 0) {
+          const dir = path.slice(0, slash);
+          if (!prepared.directories.has(dir)) {
+            runtime.FS.mkdirTree(`${root}/${dir}`);
+            prepared.directories.add(dir);
+          }
+        }
+        const content = /\.qml$/i.test(path)
           ? encoder.encode(transformQmlImports(typeof data === "string" ? data : decoder.decode(data), targetVersion))
           : data;
         runtime.FS.writeFile(`${root}/${path}`, content);
       }
-      const importRoot = theme.root ? `${root}/${theme.root.slice(0, -1)}` : root;
       const shimDirs = new Set<string>();
       for (const [shimPath, shimSource] of Object.entries(FALLBACK_QML_SHIMS)) {
-        if (Object.hasOwn(prepared.files, `${theme.root}${shimPath}`)) continue;
+        if (Object.hasOwn(mediaFiles, `${theme.root}${shimPath}`)) continue;
         const slash = shimPath.lastIndexOf("/");
         if (slash > 0) {
           const dir = `${importRoot}/${shimPath.slice(0, slash)}`;
@@ -179,14 +219,18 @@ export class QmlViewer {
       runtime.updateSddmConfig(config);
       this.themeConfig = theme.config;
     } catch (error) {
+      this.mediaBridge.reset();
       runtime.clearWorkspace();
       this.reportError(messageOf(error));
       throw error;
     }
 
-    const importDirectory = theme.root ? `${root}/${theme.root.slice(0, -1)}` : root;
+    const importDirectory = importRoot;
     const error = runtime.loadMainQml(`${root}/${theme.entryFile}`, importDirectory);
-    if (error) throw new Error(error);
+    if (error) {
+      if (!this.showWarnings) this.reportError(error);
+      throw new Error(error);
+    }
   }
 
   renderCode(qmlSource: string, qmlVersion?: QmlVersion): Promise<void> {
@@ -202,6 +246,17 @@ export class QmlViewer {
   setQmlVersion(version: QmlVersion): void {
     if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
     this.qmlVersion = normalizeQmlVersion(version);
+  }
+
+  /** Return whether non-fatal QML runtime warnings are forwarded to `onError`. */
+  getShowWarnings(): boolean {
+    return this.showWarnings;
+  }
+
+  /** Show or hide non-fatal QML runtime warnings passed to `onError`. */
+  setShowWarnings(show: boolean): void {
+    if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
+    this.showWarnings = show;
   }
 
   /** Update the mock environment used by the current and subsequent previews. */
@@ -223,11 +278,18 @@ export class QmlViewer {
   }
 
   private readonly syncVisibility = (): void => {
-    this.runtime?.setRenderingEnabled(this.inViewport && this.document.visibilityState !== "hidden");
+    const enabled = this.inViewport && this.document.visibilityState !== "hidden";
+    this.runtime?.setRenderingEnabled(enabled);
+    this.mediaBridge.setRenderingEnabled(enabled);
+  };
+
+  private readonly reportWarning = (message: string): void => {
+    if (!this.showWarnings) return;
+    this.reportError(message);
   };
 
   private readonly reportError = (message: string): void => {
-    if (this.destroyed) return;
+    if (this.destroyed || message.includes(MEDIA_FS_DIR)) return;
     try {
       this.options.onError?.(message);
     } catch (error) {
@@ -236,6 +298,7 @@ export class QmlViewer {
   };
 
   private stop(): void {
+    this.mediaBridge.reset();
     this.controller?.abort();
     this.observer?.disconnect();
     this.document.removeEventListener("visibilitychange", this.syncVisibility);

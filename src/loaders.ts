@@ -1,10 +1,14 @@
 import { unzipSync } from "fflate";
+import { loadReferencedLazyAssets, setLazyAssets, type LazyAssetEntry } from "./lazyFiles";
 import type { GitHubRepoOptions, ThemeFileMap } from "./types";
 
 const encoder = new TextEncoder();
 const githubApi = "https://api.github.com";
 const maxZipBytes = 128 * 1024 * 1024;
 const maxZipFiles = 4096;
+const eagerAssetMaxBytes = 128 * 1024;
+const videoBlobExt = /\.(mp4|webm|mov|m4v|ogv|ogg|mkv|avi)$/i;
+const alwaysEagerFile = /(?:^|\/)(?:qmldir|metadata\.desktop)$|\.(?:qml|js|mjs|conf|user|json|txt|md|svg|m3u|pls)$/i;
 
 export function normalizePath(path: string): string {
   const relativePath = path.replaceAll("\\", "/");
@@ -103,6 +107,7 @@ interface GitTreeEntry {
   sha: string;
   type: "blob" | "tree" | "commit";
   mode?: string;
+  size?: number;
 }
 
 interface GitTree {
@@ -228,36 +233,74 @@ export async function fromGitHubRepo(url: string, options: GitHubRepoOptions = {
   const files = newFileMap();
   const downloads = new Map<string, Promise<Uint8Array>>();
   const rawBase = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(ref)}`;
+
+  const makeLazyEntry = (normalized: string, sha: string): LazyAssetEntry => {
+    const fullRepoPath = prefix ? `${prefix}${normalized}` : normalized;
+    const rawUrl = !options.token
+      ? `${rawBase}/${fullRepoPath.split("/").map(encodeURIComponent).join("/")}`
+      : undefined;
+
+    return {
+      remoteUrl: rawUrl,
+      load(fetchSignal?: AbortSignal) {
+        let download = downloads.get(sha);
+        if (!download) {
+          const activeSignal = fetchSignal ?? signal;
+          if (rawUrl) {
+            download = fetch(rawUrl, { signal: activeSignal }).then(async (response) => {
+              if (!response.ok) {
+                throw new GitHubRequestError(response.status, `GitHub returned HTTP ${response.status} for ${fullRepoPath}.`);
+              }
+              return new Uint8Array(await response.arrayBuffer());
+            });
+          } else {
+            download = request(`/git/blobs/${encodeURIComponent(sha)}`, true)
+              .then((response) => response.arrayBuffer())
+              .then((buffer) => new Uint8Array(buffer));
+          }
+          downloads.set(sha, download);
+        }
+        return download;
+      },
+    };
+  };
+
+  const eagerBlobs: Array<{ normalized: string; entry: LazyAssetEntry }> = [];
+  const lazyAssets = new Map<string, LazyAssetEntry>();
+  const seenPaths = new Set<string>();
+
+  for (const blob of blobs) {
+    const normalized = normalizePath(blob.path);
+    if (seenPaths.has(normalized)) throw new Error(`Duplicate theme file: ${normalized}`);
+    seenPaths.add(normalized);
+    const entry = makeLazyEntry(normalized, blob.sha);
+    const shouldEager = options.preloadAll ||
+      alwaysEagerFile.test(normalized) ||
+      (!videoBlobExt.test(normalized) && (blob.size === undefined || blob.size <= eagerAssetMaxBytes));
+    if (shouldEager) {
+      eagerBlobs.push({ normalized, entry });
+    } else {
+      lazyAssets.set(normalized, entry);
+    }
+  }
+
   let next = 0;
   async function downloadFiles(): Promise<void> {
-    while (!signal.aborted && next < blobs.length) {
-      const { path, sha } = blobs[next++]!;
-      const normalized = normalizePath(path);
-      let download = downloads.get(sha);
-      if (!download) {
-        if (!options.token) {
-          const fullRepoPath = prefix ? `${prefix}${normalized}` : normalized;
-          const rawUrl = `${rawBase}/${fullRepoPath.split("/").map(encodeURIComponent).join("/")}`;
-          download = fetch(rawUrl, { signal }).then(async (response) => {
-            if (!response.ok) {
-              throw new GitHubRequestError(response.status, `GitHub returned HTTP ${response.status} for ${fullRepoPath}.`);
-            }
-            return new Uint8Array(await response.arrayBuffer());
-          });
-        } else {
-          download = request(`/git/blobs/${encodeURIComponent(sha)}`, true)
-            .then((response) => response.arrayBuffer())
-            .then((buffer) => new Uint8Array(buffer));
-        }
-        downloads.set(sha, download);
-      }
-      insertFile(files, normalized, await download);
+    while (!signal.aborted && next < eagerBlobs.length) {
+      const { normalized, entry } = eagerBlobs[next++]!;
+      insertFile(files, normalized, await entry.load(signal));
     }
     signal.throwIfAborted();
   }
 
   try {
-    await Promise.all(Array.from({ length: Math.min(6, blobs.length) }, downloadFiles));
+    if (eagerBlobs.length) {
+      await Promise.all(Array.from({ length: Math.min(6, eagerBlobs.length) }, downloadFiles));
+    }
+    if (lazyAssets.size) {
+      setLazyAssets(files, lazyAssets);
+      await loadReferencedLazyAssets(files, {}, undefined, signal);
+    }
   } catch (error) {
     controller.abort(error);
     throw error;

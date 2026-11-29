@@ -35,14 +35,37 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./vite": {
+      "import": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "require": {
+        "types": "./dist/vite.d.cts",
+        "default": "./dist/vite.cjs"
+      }
+    },
+    "./next": {
+      "import": {
+        "types": "./dist/next.d.ts",
+        "default": "./dist/next.js"
+      },
+      "require": {
+        "types": "./dist/next.d.cts",
+        "default": "./dist/next.cjs"
+      }
+    },
     "./wasm/*": "./wasm/*"
+  },
+  "bin": {
+    "qmlbox": "./dist/cli.js"
   },
   "files": [
     "dist",
     "wasm"
   ],
   "scripts": {
-    "build": "node scripts/sync-shims.mjs && tsup src/index.ts --format esm,cjs --dts --clean",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && node scripts/sync-shims.mjs && tsup",
     "typecheck": "tsc --noEmit",
     "dev": "vite --open /example/",
     "prepack": "npm run build && node scripts/check-wasm.mjs",

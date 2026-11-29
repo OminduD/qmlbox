@@ -62,18 +62,35 @@ export function normalizeQmlVersion(version?: QmlVersion): QmlVersion {
   return parsed.version;
 }
 
+function adaptLegacyFontLoader(source: string): string {
+  return source.replace(/\bFontLoader\s*\{([^{}]*)\}/g, (block, body: string) => {
+    if (/\bsource\s*:/.test(body) || !/\bname\s*:/.test(body)) return block;
+    const rewritten = body.replace(/\bname\s*:/, "property string name:");
+    return `QtObject { readonly property int status: 1;${rewritten}}`;
+  });
+}
+
 export function transformQmlImports(source: string, version: QmlVersion): string {
   const target = parseTargetVersion(version);
-  if (target.mode === "auto") return source;
 
-  return source
+  const rewritten = source
     .split(/\r?\n/)
     .map((line) => {
       const match = IMPORT_LINE.exec(line);
       if (!match) return line;
 
-      const [, prefix, moduleName, , alias = "", suffix = ""] = match;
+      const [, prefix, moduleName, currentVersion, alias = "", suffix = ""] = match;
       if (!prefix || !moduleName) return line;
+
+      if (target.mode === "auto") {
+        if (moduleName === "QtQuick.Controls" && currentVersion?.startsWith("1.")) {
+          return `${prefix}QtQuick.Controls 2.15${alias}${suffix}`;
+        }
+        if (moduleName === "QtQuick" && currentVersion?.startsWith("1.")) {
+          return `${prefix}QtQuick 2.0${alias}${suffix}`;
+        }
+        return line;
+      }
 
       if (target.mode === "qt6") {
         if (GRAPHICAL_EFFECT_MODULES.has(moduleName)) {
@@ -108,4 +125,6 @@ export function transformQmlImports(source: string, version: QmlVersion): string
       return line;
     })
     .join("\n");
+
+  return adaptLegacyFontLoader(rewritten);
 }

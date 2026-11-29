@@ -30,7 +30,10 @@ QtObject {
         AccessDeniedError = 4
     }
 
+    readonly property string playerId: "p" + Math.floor(Math.random() * 1000000000)
+
     property url source: ""
+    property var playlist: null
     property var videoOutput: null
     property var audioOutput: null
     property bool autoPlay: false
@@ -48,43 +51,93 @@ QtObject {
     property int error: 0
     property string errorString: ""
 
+    function activeSource() {
+        const s = source.toString()
+        if (s !== "") return s
+        if (playlist && playlist.currentItemSource) {
+            const ps = playlist.currentItemSource.toString()
+            if (ps !== "") return ps
+        }
+        return ""
+    }
+
+    function sendBridge(action, extra) {
+        const payload = Object.assign({
+            id: playerId,
+            action: action,
+            source: activeSource(),
+            playlistSource: playlist && playlist.playlistSource ? playlist.playlistSource.toString() : "",
+            playbackMode: playlist ? playlist.playbackMode : 0,
+            loops: loops,
+            playbackRate: playbackRate,
+            muted: audioOutput && "muted" in audioOutput ? audioOutput.muted : muted,
+            volume: audioOutput && "volume" in audioOutput ? audioOutput.volume : volume
+        }, extra || {})
+        console.log("__QMLBOX_MEDIA__:" + JSON.stringify(payload))
+    }
+
     onSourceChanged: {
         syncVideoOutput()
-        if (autoPlay && source.toString() !== "")
+        if (autoPlay && activeSource() !== "")
             play()
     }
 
     onVideoOutputChanged: syncVideoOutput()
+    onLoopsChanged: if (playing) sendBridge("props")
+    onPlaybackRateChanged: if (playing) sendBridge("props")
+    onMutedChanged: if (playing) sendBridge("props")
+    onVolumeChanged: if (playing) sendBridge("props")
 
     function syncVideoOutput() {
         if (!videoOutput)
             return
-        if ("source" in videoOutput)
-            videoOutput.source = source
+        if ("source" in videoOutput && typeof videoOutput.source !== "object")
+            videoOutput.source = activeSource()
+        if ("mediaPlayerId" in videoOutput)
+            videoOutput.mediaPlayerId = playerId
     }
 
     function play() {
-        const uri = source.toString()
-        if (uri === "")
+        const uri = activeSource()
+        const pl = playlist && playlist.playlistSource ? playlist.playlistSource.toString() : ""
+        if (uri === "" && pl === "")
             return
         syncVideoOutput()
-        const isImage = /\.(gif|png|jpe?g|webp|svg|bmp)(\?|#|$)/i.test(uri)
-        hasVideo = isImage
+        const isImage = uri !== "" && /\.(gif|png|jpe?g|webp|avif|svg|bmp|ico)(\?|#|$)/i.test(uri)
+        const isAudio = uri !== "" && /\.(mp3|wav|oga|aac|m4a|flac|opus)(\?|#|$)/i.test(uri)
+        hasVideo = !isAudio
+        hasAudio = !isImage
         mediaStatus = 2
-        playbackState = isImage ? 1 : 0
+        playbackState = 1
+
+        if (!isImage) {
+            if (videoOutput && "mediaActive" in videoOutput)
+                videoOutput.mediaActive = true
+            sendBridge("play")
+        } else if (videoOutput && "mediaActive" in videoOutput) {
+            videoOutput.mediaActive = false
+        }
     }
 
     function pause() {
-        if (playbackState === 1)
+        if (playbackState === 1) {
             playbackState = 2
+            sendBridge("pause")
+        }
     }
 
     function stop() {
         playbackState = 0
         position = 0
+        if (videoOutput && "mediaActive" in videoOutput)
+            videoOutput.mediaActive = false
+        sendBridge("stop")
     }
 
     function setPosition(pos) {
         position = pos
+        sendBridge("seek", { position: pos })
     }
+
+    Component.onDestruction: sendBridge("dispose")
 }

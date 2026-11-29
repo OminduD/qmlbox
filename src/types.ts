@@ -45,13 +45,18 @@ export interface SddmMockConfig {
 
 export interface QmlViewerOptions {
   container: HTMLElement;
-  /** Directory containing qtloader.js, qml_engine.js and qml_engine.wasm. Defaults to ./wasm/. */
+  /**
+   * Directory URL containing qtloader.js, qml_engine.js and qml_engine.wasm.
+   * Defaults to the URL injected by `qmlbox/vite` or `qmlbox/next`, or the jsDelivr CDN for this package version.
+   */
   wasmBaseUrl?: string;
   sddmConfig?: SddmMockConfig;
   /** Target QML version for standard Qt imports ("auto" preserves source imports). */
   qmlVersion?: QmlVersion;
   /** Positive upper bound for the viewer's device pixel ratio. Defaults to 2. */
   maxPixelRatio?: number;
+  /** Whether to forward non-fatal QML runtime warnings to `onError`. Defaults to true. */
+  showWarnings?: boolean;
   onProgress?: (percent: number) => void;
   onError?: (msg: string) => void;
 }
@@ -62,5 +67,7 @@ export interface GitHubRepoOptions {
   subdirectory?: string;
   /** Optional GitHub API token supplied by the caller. */
   token?: string;
+  /** Download every repository file upfront instead of deferring unreferenced large media. Defaults to false. */
+  preloadAll?: boolean;
   signal?: AbortSignal;
 }

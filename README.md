@@ -4,26 +4,40 @@ Render interactive Qt Quick QML files and multi-file SDDM login themes in a brow
 
 ## Installation
 
-Install the package from npm:
-
 ```sh
 npm install qmlbox
 ```
 
-### Copy the WebAssembly runtime assets
+### Zero-Config Setup (Works Everywhere)
 
-`qmlbox` ships the compiled Qt WebAssembly runtime (`qtloader.js`, `qml_engine.js`, and `qml_engine.wasm`) in `node_modules/qmlbox/wasm/`. Copy that directory to a static assets path served by your app (for example `public/qml-runtime/` in Vite or Next.js):
+Out of the box, omitting `wasmBaseUrl` automatically loads the matching Qt WebAssembly runtime from jsDelivr (`https://cdn.jsdelivr.net/npm/qmlbox@<version>/wasm/`), so `new QmlViewer({ container })` works in **Next.js, Vite, Astro, SvelteKit, Nuxt, or plain HTML** without copying any files.
 
-```sh
-mkdir -p public/qml-runtime
-cp node_modules/qmlbox/wasm/* public/qml-runtime/
-```
+### Self-Hosted Runtime (No Manual `cp` Needed)
 
-Requirements when hosting the runtime:
-- Serve `.wasm` files with the `application/wasm` MIME type.
-- Point `wasmBaseUrl` to the URL where those three files are served (defaults to `"./wasm/"`).
-- If hosted on a separate origin, enable CORS for the page origin.
-- `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` headers are **not** required.
+If you prefer serving the ~22 MB Qt WebAssembly runtime from your own origin instead of the CDN:
+
+* **Vite (`qmlbox/vite`):** Add the plugin to `vite.config.ts` / `vite.config.js`. It serves `node_modules/qmlbox/wasm/` at `/qml-runtime/` in dev/preview, emits the files into `dist/qml-runtime/` on build, and wires `QmlViewer` automatically:
+  ```ts
+  import { defineConfig } from "vite";
+  import { qmlbox } from "qmlbox/vite";
+
+  export default defineConfig({
+    plugins: [qmlbox()],
+  });
+  ```
+* **Next.js (`qmlbox/next`):** Wrap your config in `next.config.mjs` / `next.config.ts`. It syncs the runtime into `public/qml-runtime/` (working with Turbopack, Webpack, and `output: "export"`), sets the `application/wasm` header, and wires `QmlViewer` automatically:
+  ```js
+  import { withQmlbox } from "qmlbox/next";
+
+  export default withQmlbox({
+    // your existing Next.js config
+  });
+  ```
+* **Any other framework / custom server:** Run the cross-platform CLI helper (for example in a `"postinstall"` script) or pass `wasmBaseUrl`:
+  ```sh
+  npx qmlbox public/qml-runtime
+  ```
+  Then pass `wasmBaseUrl: "/qml-runtime/"` (with `.wasm` served as `application/wasm`; `COOP`/`COEP` headers are **not** required).
 
 ## Quick Start
 
@@ -38,7 +52,8 @@ import { QmlViewer, fromGitHubRepo } from "qmlbox";
 
 const viewer = new QmlViewer({
   container: document.querySelector<HTMLElement>("#preview")!,
-  wasmBaseUrl: "/qml-runtime/",
+  // Optional: auto-resolved via qmlbox/vite, qmlbox/next, or jsDelivr CDN
+  // wasmBaseUrl: "/qml-runtime/",
   qmlVersion: "auto", // "auto" | "6.8" | "2.15" | "2.12" | "2.0"
   onProgress: (percent) => console.log(`Qt runtime: ${percent}%`),
   onError: (message) => console.warn(message),
@@ -88,10 +103,11 @@ viewer.destroy();
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `container` | `HTMLElement` | required | Container element that hosts the viewer `<iframe>`. Must have non-zero size. |
-| `wasmBaseUrl` | `string` | `"./wasm/"` | Base URL containing `qtloader.js`, `qml_engine.js`, and `qml_engine.wasm`. |
+| `wasmBaseUrl` | `string` | auto (`qmlbox/vite` / `qmlbox/next` / jsDelivr CDN) | Base URL containing `qtloader.js`, `qml_engine.js`, and `qml_engine.wasm`. |
 | `qmlVersion` | `QmlVersion` | `"auto"` | Target QML import version (`"auto"`, `"6.8"`, `"6"`, `"2.15"`, `"2.12"`, `"2.0"`). |
 | `sddmConfig` | `SddmMockConfig` | default mock user/sessions | Mock `sddm`, `userModel`, `sessionModel`, and `config` values. |
 | `maxPixelRatio` | `number` | `2` | Upper bound for `devicePixelRatio` inside the preview frame. |
+| `showWarnings` | `boolean` | `true` | Forward non-fatal QML runtime warnings (such as missing optional images) to `onError`. |
 | `onProgress` | `(percent: number) => void` | — | Download/compilation progress callback (`0`–`100`). |
 | `onError` | `(message: string) => void` | — | Receives QML compile/runtime warnings and load errors. |
 
@@ -100,6 +116,7 @@ viewer.destroy();
 - `viewer.renderCode(qmlSource, qmlVersion?): Promise<void>` — Renders a standalone QML string as `Main.qml`.
 - `viewer.renderThemeFiles(files, entryOrOptions?): Promise<void>` — Renders a multi-file theme map (`Record<string, Uint8Array | string>`). Accepts either an explicit entry filename string or `{ entryFile?, qmlVersion? }`.
 - `viewer.setQmlVersion(version)` / `viewer.getQmlVersion()` — Gets or updates the default `QmlVersion` used on subsequent renders.
+- `viewer.setShowWarnings(show)` / `viewer.getShowWarnings()` — Shows or hides non-fatal QML runtime warnings passed to `onError`.
 - `viewer.setSddmConfig(config)` — Updates mock users, sessions, power capabilities, config overrides, and login outcome.
 - `viewer.destroy(): void` — Shuts down the Qt runtime and removes the preview `<iframe>`.
 
