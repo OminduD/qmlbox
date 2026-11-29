@@ -13,11 +13,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OminduD/qml-web-viewer.git"
+    "url": "git+https://github.com/OminduD/qmlbox.git"
   },
-  "homepage": "https://github.com/OminduD/qml-web-viewer#readme",
+  "homepage": "https://github.com/OminduD/qmlbox#readme",
   "bugs": {
-    "url": "https://github.com/OminduD/qml-web-viewer/issues"
+    "url": "https://github.com/OminduD/qmlbox/issues"
   },
   "type": "module",
   "sideEffects": false,

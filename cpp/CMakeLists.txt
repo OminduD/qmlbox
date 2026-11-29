@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(qml_web_viewer VERSION 0.1.0 LANGUAGES CXX)
+project(qmlbox VERSION 0.1.0 LANGUAGES CXX)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg)
 qt_standard_project_setup(REQUIRES 6.8)
@@ -11,7 +11,7 @@ target_link_libraries(qml_engine PRIVATE
 )
 
 qt_add_qml_module(qml_engine
-    URI QmlWebViewer
+    URI QmlBox
     RESOURCE_PREFIX "/qt/qml"
     NO_CACHEGEN
     QML_FILES SandboxHost.qml SupportedImports.qml
@@ -25,7 +25,7 @@ qt_add_resources(qml_engine "wasm_shims"
 
 if(EMSCRIPTEN)
     if(QT_FEATURE_thread)
-        message(FATAL_ERROR "Use the Qt wasm_singlethread kit for qml-web-viewer.")
+        message(FATAL_ERROR "Use the Qt wasm_singlethread kit for qmlbox.")
     endif()
     target_compile_options(qml_engine PRIVATE -Oz)
     target_link_options(qml_engine PRIVATE -Oz -lembind "-sFORCE_FILESYSTEM=1")

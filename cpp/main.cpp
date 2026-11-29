@@ -178,7 +178,7 @@ void shutdown()
 } // namespace
 
 #ifdef __EMSCRIPTEN__
-EMSCRIPTEN_BINDINGS(qml_web_viewer)
+EMSCRIPTEN_BINDINGS(qmlbox)
 {
     emscripten::function("loadMainQml", emscripten::select_overload<std::string(const std::string &)>(&loadMainQml));
     emscripten::function("loadMainQml", emscripten::select_overload<std::string(const std::string &, const std::string &)>(&loadMainQml));
@@ -214,7 +214,7 @@ int main(int argc, char **argv)
             reportWarning(message);
         }
     });
-    view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/QmlWebViewer/SandboxHost.qml")));
+    view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/QmlBox/SandboxHost.qml")));
     if (!view->rootObject()) {
         for (const QQmlError &error : view->errors())
             reportWarning(error.toString());

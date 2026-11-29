@@ -1,4 +1,4 @@
-# qmlbox (`qml-web-viewer`)
+# qmlbox
 
 Render interactive Qt Quick QML files and multi-file SDDM login themes in a browser. The TypeScript SDK writes each preview's files to an in-memory filesystem, and a single-threaded Qt 6.8.3 WebAssembly runtime renders them onto a canvas without `SharedArrayBuffer` or cross-origin isolation (`COOP`/`COEP`) headers.
 

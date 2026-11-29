@@ -183,7 +183,7 @@ export async function loadWasmRuntime(
   if (!runtime.FS || typeof runtime.loadMainQml !== "function" ||
       typeof runtime.updateSddmConfig !== "function" || typeof runtime.clearWorkspace !== "function" ||
       typeof runtime.setRenderingEnabled !== "function" || typeof runtime.shutdown !== "function") {
-    throw new Error("The Qt runtime is missing the qml-web-viewer exports.");
+    throw new Error("The Qt runtime is missing the qmlbox exports.");
   }
   return runtime;
 }
