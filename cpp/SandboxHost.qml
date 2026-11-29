@@ -19,6 +19,7 @@ FocusScope {
         property bool canHybridSleep: false
         property bool canSwitchUser: false
         property bool loginSucceeds: false
+        property string currentUser: ""
 
         signal loginFailed()
         signal loginSucceeded()
@@ -45,6 +46,10 @@ FocusScope {
         readonly property bool containsAllUsers: true
         readonly property int disableAvatarsThreshold: 7
 
+        function rowCount(parentIndex) { return count }
+        function columnCount(parentIndex) { return 1 }
+        function reset() {}
+
         function index(row, column) {
             return { row: row, column: column ?? 0, valid: row >= 0 && row < count }
         }
@@ -52,7 +57,11 @@ FocusScope {
         function data(modelIndex, role) {
             if (!modelIndex || modelIndex.row < 0 || modelIndex.row >= count) return ""
             const item = get(modelIndex.row)
-            if (role === 0x0107 || role === 1) return item.icon || ""
+            if (role === 258) return item.realName ?? item.name ?? ""
+            if (role === 259) return item.homeDir ?? ""
+            if (role === 260 || role === 0x0107 || role === 1) return item.icon || ""
+            if (role === 261) return item.needsPassword ?? true
+            if (role === 262) return item.uid ?? 1000
             return item.name ?? ""
         }
     }
@@ -60,13 +69,21 @@ FocusScope {
     property ListModel sessionModel: ListModel {
         property int lastIndex: -1
 
+        function rowCount(parentIndex) { return count }
+        function columnCount(parentIndex) { return 1 }
+        function reset() {}
+
         function index(row, column) {
             return { row: row, column: column ?? 0, valid: row >= 0 && row < count }
         }
 
         function data(modelIndex, role) {
             if (!modelIndex || modelIndex.row < 0 || modelIndex.row >= count) return ""
-            return get(modelIndex.row).name ?? ""
+            const item = get(modelIndex.row)
+            if (role === 257) return item.file ?? item.name ?? ""
+            if (role === 259) return item.exec ?? ""
+            if (role === 260) return item.comment ?? ""
+            return item.name ?? ""
         }
     }
 
@@ -75,7 +92,12 @@ FocusScope {
         readonly property bool enabled: false
         property bool capsLock: false
         property int currentLayout: 0
-        readonly property var layouts: [{ shortName: "us", longName: "English (US)" }]
+        readonly property list<QtObject> layouts: [
+            QtObject {
+                property string shortName: "us"
+                property string longName: "English (US)"
+            }
+        ]
         signal layoutChanged()
         function toggleCapsLock() { capsLock = !capsLock }
     }
