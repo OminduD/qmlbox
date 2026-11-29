@@ -18,14 +18,20 @@ FocusScope {
         property bool canHibernate: false
         property bool canHybridSleep: false
         property bool canSwitchUser: false
+        property bool canLogout: false
+        property bool canLogOut: false
         property bool loginSucceeds: false
         property string currentUser: ""
+        property string currentSession: ""
 
         signal loginFailed()
         signal loginSucceeded()
         signal informationMessage(string message)
+        signal errorMessage(string message)
 
         function login(user, password, session) {
+            currentUser = user ?? currentUser
+            currentSession = session ?? currentSession
             if (loginSucceeds)
                 loginSucceeded()
             else
@@ -37,9 +43,18 @@ FocusScope {
         function suspend() { if (canSuspend) informationMessage(qsTr("Mock suspend")) }
         function hibernate() { if (canHibernate) informationMessage(qsTr("Mock hibernate")) }
         function hybridSleep() { if (canHybridSleep) informationMessage(qsTr("Mock hybrid sleep")) }
+        function switchUser() { if (canSwitchUser) informationMessage(qsTr("Mock switch user")) }
+        function switchToUser(user) { if (canSwitchUser) informationMessage(qsTr("Mock switch user: ") + (user ?? "")) }
     }
 
     property ListModel userModel: ListModel {
+        enum Roles {
+            NameRole = 257,
+            RealNameRole = 258,
+            HomeDirRole = 259,
+            IconRole = 260,
+            NeedsPasswordRole = 261
+        }
         property int lastIndex: -1
         readonly property string lastUser: lastIndex >= 0 && lastIndex < count ? get(lastIndex).name : ""
         readonly property string lastUserName: lastUser
@@ -48,6 +63,10 @@ FocusScope {
 
         function rowCount(parentIndex) { return count }
         function columnCount(parentIndex) { return 1 }
+        function hasChildren(parentIndex) { return false }
+        function parent(childIndex) { return { row: -1, column: -1, valid: false } }
+        function roleNames() { return ({ 257: "name", 258: "realName", 259: "homeDir", 260: "icon", 261: "needsPassword" }) }
+        function setCurrentIndex(i) { lastIndex = i }
         function reset() {}
 
         function index(row, column) {
@@ -67,10 +86,21 @@ FocusScope {
     }
 
     property ListModel sessionModel: ListModel {
+        enum Roles {
+            FileRole = 257,
+            NameRole = 258,
+            ExecRole = 259,
+            CommentRole = 260
+        }
         property int lastIndex: -1
+        readonly property string lastSession: lastIndex >= 0 && lastIndex < count ? get(lastIndex).name : ""
 
         function rowCount(parentIndex) { return count }
         function columnCount(parentIndex) { return 1 }
+        function hasChildren(parentIndex) { return false }
+        function parent(childIndex) { return { row: -1, column: -1, valid: false } }
+        function roleNames() { return ({ 257: "file", 258: "name", 259: "exec", 260: "comment" }) }
+        function setCurrentIndex(i) { lastIndex = i }
         function reset() {}
 
         function index(row, column) {
@@ -87,10 +117,12 @@ FocusScope {
         }
     }
 
-    property var config: ({})
+    property var config: configObject({})
     property QtObject keyboard: QtObject {
         readonly property bool enabled: false
         property bool capsLock: false
+        property bool numLock: false
+        property bool scrollLock: false
         property int currentLayout: 0
         readonly property list<QtObject> layouts: [
             QtObject {
@@ -100,11 +132,16 @@ FocusScope {
         ]
         signal layoutChanged()
         function toggleCapsLock() { capsLock = !capsLock }
+        function toggleNumLock() { numLock = !numLock }
     }
     readonly property bool primaryScreen: true
     property QtObject screenModel: QtObject {
         readonly property int primary: 0
         readonly property int count: 1
+        function rowCount(parentIndex) { return count }
+        function columnCount(parentIndex) { return 1 }
+        function index(row, column) { return { row: row, column: column ?? 0, valid: row >= 0 && row < count } }
+        function reset() {}
         function geometry(index) { return Qt.rect(0, 0, host.width, host.height) }
     }
 
@@ -130,6 +167,12 @@ FocusScope {
         }
         result.value = function(key, fallback) {
             return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : fallback
+        }
+        result.contains = function(key) {
+            return Object.prototype.hasOwnProperty.call(values, key)
+        }
+        result.keys = function() {
+            return Object.keys(values)
         }
         return result
     }

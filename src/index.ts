@@ -20,6 +20,31 @@ const DEFAULT_US_FLAG_PNG = Uint8Array.from(
   atob("iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAYAAAAMJL+VAAAARElEQVR42mPQCZr3nxh8xsKJLMwA0gwChGiKLCAG//j1hyxMtA8osmA0DgY2Dsj1OtFBRHMLyPU60UFEcwtG42DA4wAAfkR78ZM7yjEAAAAASUVORK5CYII="),
   (ch) => ch.charCodeAt(0),
 );
+const DEFAULT_FACE_ICON_PNG = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAm0lEQVR42u3XsQ2AMAxE0ezEBAzB/hIVJRtACxKQs+8syyJIafmvCCZprdIzzcuBrJRoCIaNUwhV3IVQx00I5EXrtj8uGsHEaYQiTiH+DUB3sRJwQwyAZZio4m4AO4gkAPloHoASmxD9BOXT0BpGIdC/gI1/IboAVfwN0T0TRAK6pyJ1/IqAzoVRANPJODWuRlC3o9S4F1Pqxn0CXftZjBHJojEAAAAASUVORK5CYII="),
+  (ch) => ch.charCodeAt(0),
+);
+const COMMON_SDDM_FLAG_CODES = [
+  "us", "en", "gb", "uk", "de", "fr", "es", "it", "jp", "cn", "kr",
+  "ru", "br", "pt", "pl", "nl", "se", "no", "dk", "fi", "ca", "ch", "au", "in",
+] as const;
+
+function seedSystemSddmAssets(fs: EmscriptenModule["FS"], config?: SddmMockConfig): void {
+  fs.mkdirTree("/usr/share/sddm/flags");
+  for (const code of COMMON_SDDM_FLAG_CODES) {
+    fs.writeFile(`/usr/share/sddm/flags/${code}.png`, DEFAULT_US_FLAG_PNG);
+  }
+  fs.mkdirTree("/usr/share/sddm/faces");
+  fs.writeFile("/usr/share/sddm/faces/.face.icon", DEFAULT_FACE_ICON_PNG);
+  fs.writeFile("/usr/share/sddm/faces/root.face.icon", DEFAULT_FACE_ICON_PNG);
+  for (const user of config?.users ?? []) {
+    if (!user.name) continue;
+    fs.writeFile(`/usr/share/sddm/faces/${user.name}.face.icon`, DEFAULT_FACE_ICON_PNG);
+    const homeDir = user.homeDir || `/home/${user.name}`;
+    fs.mkdirTree(homeDir);
+    fs.writeFile(`${homeDir}/.face.icon`, DEFAULT_FACE_ICON_PNG);
+  }
+}
 
 function resolveDefaultWasmBaseUrl(): string {
   const viteBase = (globalThis as { __QMLBOX_WASM_BASE_URL__?: string }).__QMLBOX_WASM_BASE_URL__;
@@ -151,8 +176,7 @@ export class QmlViewer {
       this.runtime = runtime;
       this.mediaBridge.attach(runtime);
       runtime.FS.mkdirTree(workspace);
-      runtime.FS.mkdirTree("/usr/share/sddm/flags");
-      runtime.FS.writeFile("/usr/share/sddm/flags/us.png", DEFAULT_US_FLAG_PNG);
+      seedSystemSddmAssets(runtime.FS, this.sddmConfig);
       runtime.updateSddmConfig(this.mockJson());
       this.syncVisibility();
       this.options.onProgress?.(100);
@@ -269,7 +293,10 @@ export class QmlViewer {
   setSddmConfig(config: SddmMockConfig): void {
     if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
     this.sddmConfig = config;
-    this.runtime?.updateSddmConfig(this.mockJson(this.themeConfig));
+    if (this.runtime) {
+      seedSystemSddmAssets(this.runtime.FS, config);
+      this.runtime.updateSddmConfig(this.mockJson(this.themeConfig));
+    }
   }
 
   destroy(): void {
