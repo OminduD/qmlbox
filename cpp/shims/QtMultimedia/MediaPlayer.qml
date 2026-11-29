@@ -59,7 +59,16 @@ QtObject {
     property bool hasAudio: false
     property int error: 0
     property string errorString: ""
+    property int activeAudioTrack: 0
+    property int activeVideoTrack: 0
+    property int activeSubtitleTrack: -1
+    readonly property var audioTracks: []
+    readonly property var videoTracks: []
+    readonly property var subtitleTracks: []
+    readonly property bool seekable: true
+    readonly property real bufferProgress: 1.0
 
+    signal errorOccurred(int error, string errorString)
     signal paused()
     signal stopped()
 

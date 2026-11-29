@@ -2,6 +2,8 @@ import QtQuick
 
 MediaPlayer {
     id: audioPlayer
-    hasVideo: false
-    hasAudio: true
+    Component.onCompleted: {
+        hasVideo = false
+        hasAudio = true
+    }
 }

@@ -19,6 +19,12 @@ VideoOutput {
     property alias hasAudio: player.hasAudio
     property alias error: player.error
     property alias errorString: player.errorString
+    property alias bufferProgress: player.bufferProgress
+    property alias seekable: player.seekable
+
+    signal errorOccurred(int error, string errorString)
+    signal paused()
+    signal stopped()
 
     function play() { player.play() }
     function pause() { player.pause() }
@@ -28,5 +34,8 @@ VideoOutput {
     MediaPlayer {
         id: player
         videoOutput: videoItem
+        onErrorOccurred: function(err, str) { videoItem.errorOccurred(err, str) }
+        onPaused: videoItem.paused()
+        onStopped: videoItem.stopped()
     }
 }

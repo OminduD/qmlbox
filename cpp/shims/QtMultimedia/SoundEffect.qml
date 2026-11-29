@@ -11,7 +11,9 @@ MediaPlayer {
     }
 
     readonly property int status: 2
-    hasVideo: false
-    hasAudio: true
+    Component.onCompleted: {
+        hasVideo = false
+        hasAudio = true
+    }
     function isPlaying() { return playing }
 }
