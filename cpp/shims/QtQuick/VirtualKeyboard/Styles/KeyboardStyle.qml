@@ -10,9 +10,14 @@ QtObject {
     property real keyboardRelativeRightMargin: 0.0
     property real keyboardRelativeTopMargin: 0.0
     property real keyboardRelativeBottomMargin: 0.0
+    property real keyIconScale: 1.0
+    property real selectionListHeight: 40
 
     property Component keyboardBackground: null
     property Component keyPanel: null
+    property Component uppercaseKeyPanel: null
+    property Component numberKeyPanel: null
+    property Component flickKeyPanel: null
     property Component backspaceKeyPanel: null
     property Component enterKeyPanel: null
     property Component hideKeyPanel: null

@@ -1,0 +1,5 @@
+module QtCore
+singleton StandardPaths 6.0 ../Qt/labs/platform/StandardPaths.qml
+singleton StandardPaths 6.8 ../Qt/labs/platform/StandardPaths.qml
+Settings 6.0 ../Qt/labs/settings/Settings.qml
+Settings 6.8 ../Qt/labs/settings/Settings.qml

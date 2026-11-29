@@ -1,5 +1,11 @@
 module QtQuick.VirtualKeyboard
 
+singleton InputContext 1.0 InputContext.qml
+singleton InputContext 2.0 InputContext.qml
+singleton InputContext 2.12 InputContext.qml
+singleton InputContext 2.15 InputContext.qml
+singleton InputContext 6.0 InputContext.qml
+singleton InputContext 6.8 InputContext.qml
 InputPanel 1.0 InputPanel.qml
 InputPanel 2.0 InputPanel.qml
 InputPanel 2.12 InputPanel.qml

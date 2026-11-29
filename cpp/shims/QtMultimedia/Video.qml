@@ -12,10 +12,13 @@ VideoOutput {
     property alias playbackRate: player.playbackRate
     property alias playbackState: player.playbackState
     property alias mediaStatus: player.mediaStatus
+    property alias status: player.status
     property alias position: player.position
     property alias duration: player.duration
     property alias hasVideo: player.hasVideo
     property alias hasAudio: player.hasAudio
+    property alias error: player.error
+    property alias errorString: player.errorString
 
     function play() { player.play() }
     function pause() { player.pause() }

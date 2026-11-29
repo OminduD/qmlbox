@@ -14,6 +14,7 @@ const QT_QUICK_2_MODULES = new Set([
   "QtQml",
   "QtQml.Models",
   "QtQml.WorkerScript",
+  "QtQuick.Templates",
   "Qt.labs.folderlistmodel",
   "Qt.labs.settings",
 ]);
@@ -25,6 +26,7 @@ const QT_LAYOUT_MODULES = new Set([
 
 const QT6_ONLY_OR_UNVERSIONED_MODULES = new Set([
   "QtQuick.Effects",
+  "QtCore",
 ]);
 
 const GRAPHICAL_EFFECT_MODULES = new Set([
@@ -67,16 +69,83 @@ export function normalizeQmlVersion(version?: QmlVersion): QmlVersion {
   return parsed.version;
 }
 
-function adaptLegacyFontLoader(source: string): string {
-  return source.replace(/\bFontLoader\s*\{([^{}]*)\}/g, (block, body: string) => {
-    if (/\bsource\s*:/.test(body) || !/\bname\s*:/.test(body)) return block;
+function replaceComponentBlocks(
+  source: string,
+  componentName: string,
+  transformBlock: (header: string, body: string) => string,
+): string {
+  const pattern = new RegExp(`\\b${componentName}\\s*\\{`, "g");
+  let result = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(source)) !== null) {
+    const start = match.index;
+    const openBrace = start + match[0].length - 1;
+    let depth = 0;
+    let inString: string | null = null;
+    let escaped = false;
+    let closeBrace = -1;
+
+    for (let i = openBrace; i < source.length; i++) {
+      const ch = source[i]!;
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === "\\") {
+          escaped = true;
+        } else if (ch === inString) {
+          inString = null;
+        }
+        continue;
+      }
+      if (ch === "\"" || ch === "'") {
+        inString = ch;
+      } else if (ch === "{") {
+        depth++;
+      } else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          closeBrace = i;
+          break;
+        }
+      }
+    }
+
+    if (closeBrace === -1) break;
+    result += source.slice(cursor, start);
+    result += transformBlock(match[0], source.slice(openBrace + 1, closeBrace));
+    cursor = closeBrace + 1;
+    pattern.lastIndex = cursor;
+  }
+
+  return cursor === 0 ? source : result + source.slice(cursor);
+}
+
+function adaptLegacyQml(source: string, upgradeControls1: boolean): string {
+  let out = replaceComponentBlocks(source, "FontLoader", (header, body) => {
+    if (/\bsource\s*:/.test(body) || !/\bname\s*:/.test(body)) {
+      return `${header}${body}}`;
+    }
     const rewritten = body.replace(/\bname\s*:/, "property string name:");
     return `QtObject { readonly property int status: 1;${rewritten}}`;
   });
+
+  out = replaceComponentBlocks(out, "RegExpValidator", (_header, body) => {
+    const rewritten = body.replace(/\bregExp\s*:/g, "regularExpression:");
+    return `RegularExpressionValidator {${rewritten}}`;
+  });
+
+  if (upgradeControls1) {
+    out = out.replace(/\bExclusiveGroup\b(?=\s*\{)/g, "ButtonGroup");
+  }
+
+  return out;
 }
 
 export function transformQmlImports(source: string, version: QmlVersion): string {
   const target = parseTargetVersion(version);
+  let usesControls1 = false;
 
   const rewritten = source
     .split(/\r?\n/)
@@ -86,6 +155,9 @@ export function transformQmlImports(source: string, version: QmlVersion): string
 
       const [, prefix, moduleName, currentVersion, alias = "", suffix = ""] = match;
       if (!prefix || !moduleName) return line;
+      if (moduleName === "QtQuick.Controls" && currentVersion?.startsWith("1.")) {
+        usesControls1 = true;
+      }
 
       if (target.mode === "auto") {
         if (moduleName === "QtQuick.Controls" && currentVersion?.startsWith("1.")) {
@@ -131,5 +203,5 @@ export function transformQmlImports(source: string, version: QmlVersion): string
     })
     .join("\n");
 
-  return adaptLegacyFontLoader(rewritten);
+  return adaptLegacyQml(rewritten, usesControls1 || target.mode === "qt6");
 }

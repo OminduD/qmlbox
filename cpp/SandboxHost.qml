@@ -43,6 +43,7 @@ FocusScope {
         readonly property string lastUser: lastIndex >= 0 && lastIndex < count ? get(lastIndex).name : ""
         readonly property string lastUserName: lastUser
         readonly property bool containsAllUsers: true
+        readonly property int disableAvatarsThreshold: 7
 
         function index(row, column) {
             return { row: row, column: column ?? 0, valid: row >= 0 && row < count }
@@ -74,7 +75,9 @@ FocusScope {
         readonly property bool enabled: false
         property bool capsLock: false
         property int currentLayout: 0
-        readonly property var layouts: []
+        readonly property var layouts: [{ shortName: "us", longName: "English (US)" }]
+        signal layoutChanged()
+        function toggleCapsLock() { capsLock = !capsLock }
     }
     readonly property bool primaryScreen: true
     property QtObject screenModel: QtObject {

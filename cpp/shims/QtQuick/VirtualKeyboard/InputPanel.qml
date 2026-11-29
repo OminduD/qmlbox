@@ -7,6 +7,7 @@ Item {
     property bool active: false
     property bool externalLanguageSwitchEnabled: false
     property bool desktopPanel: false
+    property bool languagePopupListEnabled: false
     signal externalLanguageSwitch(var localeList, int currentIndex)
     signal externalLanguageSwitchRequested(var localeList, int currentIndex)
 

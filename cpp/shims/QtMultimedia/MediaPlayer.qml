@@ -13,11 +13,17 @@ QtObject {
         PausedState = 2
     }
     enum MediaStatus {
+        UnknownStatus = -1,
         NoMedia = 0,
+        Loading = 1,
         LoadingMedia = 1,
+        Loaded = 2,
         LoadedMedia = 2,
+        Stalled = 3,
         StalledMedia = 3,
+        Buffering = 4,
         BufferingMedia = 4,
+        Buffered = 5,
         BufferedMedia = 5,
         EndOfMedia = 6,
         InvalidMedia = 7
@@ -44,12 +50,18 @@ QtObject {
     property int playbackState: 0
     readonly property bool playing: playbackState === 1
     property int mediaStatus: 0
+    property alias status: player.mediaStatus
+    readonly property int availability: 0
+    readonly property QtObject metaData: QtObject {}
     property int position: 0
     property int duration: 0
     property bool hasVideo: false
     property bool hasAudio: false
     property int error: 0
     property string errorString: ""
+
+    signal paused()
+    signal stopped()
 
     function activeSource() {
         const s = source.toString()
@@ -123,6 +135,7 @@ QtObject {
         if (playbackState === 1) {
             playbackState = 2
             sendBridge("pause")
+            paused()
         }
     }
 
@@ -132,11 +145,16 @@ QtObject {
         if (videoOutput && "mediaActive" in videoOutput)
             videoOutput.mediaActive = false
         sendBridge("stop")
+        stopped()
     }
 
     function setPosition(pos) {
         position = pos
         sendBridge("seek", { position: pos })
+    }
+
+    function seek(pos) {
+        setPosition(pos)
     }
 
     Component.onDestruction: sendBridge("dispose")
