@@ -1,0 +1,16 @@
+module QtQuick.VirtualKeyboard.Styles
+
+KeyboardStyle 1.0 KeyboardStyle.qml
+KeyboardStyle 2.0 KeyboardStyle.qml
+KeyboardStyle 2.1 KeyboardStyle.qml
+KeyboardStyle 2.2 KeyboardStyle.qml
+KeyboardStyle 2.12 KeyboardStyle.qml
+KeyboardStyle 2.15 KeyboardStyle.qml
+KeyboardStyle 6.0 KeyboardStyle.qml
+KeyPanel 1.0 KeyPanel.qml
+KeyPanel 2.0 KeyPanel.qml
+KeyPanel 2.1 KeyPanel.qml
+KeyPanel 2.2 KeyPanel.qml
+KeyPanel 2.12 KeyPanel.qml
+KeyPanel 2.15 KeyPanel.qml
+KeyPanel 6.0 KeyPanel.qml
