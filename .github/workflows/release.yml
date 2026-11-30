@@ -3,6 +3,7 @@ name: Publish to npm on GitHub Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,10 +16,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
-          registry-url: https://registry.npmjs.org
+      - name: Ensure npm supports OIDC trusted publishing (>= 11.5.1)
+        run: |
+          node -e '
+            const [maj, min, pat] = require("child_process").execSync("npm -v", { encoding: "utf8" }).trim().split(".").map(Number);
+            if (maj < 11 || (maj === 11 && (min < 5 || (min === 5 && pat < 1)))) process.exit(1);
+          ' || npm install -g npm@^11.5.1
+          npm --version
       - name: Verify release tag matches package.json version
+        if: github.event_name == 'release' || github.ref_type == 'tag'
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           PKG_VERSION="$(node -p "require('./package.json').version")"
@@ -46,5 +54,3 @@ jobs:
           else
             npm publish --access public
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

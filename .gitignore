@@ -1,11 +1,14 @@
 # Dependencies
-/node_modules/
+node_modules/
 .npm
 
 # Build & generated artifacts
 /dist/
+/site/dist/
+/site/public/qml-runtime/
 /build/
 /wasm/
+.vite/
 *.tsbuildinfo
 
 # npm pack tarballs & logs
@@ -39,4 +42,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
-test-app/
+
+# Local scratch, demos & external reference folders
+/test-app/
+/Anime Style UI component/

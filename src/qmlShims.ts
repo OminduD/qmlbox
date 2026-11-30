@@ -1,4 +1,4 @@
-// Generated from cpp/shims/ by scripts/sync-shims.mjs — do not edit by hand.
+// Generated from cpp/shims/ by scripts/sync-shims.mjs - do not edit by hand.
 export const FALLBACK_QML_SHIMS: Readonly<Record<string, string>> = {
   "org/kde/kirigami/Action.qml": "import QtQuick\n\nQtObject {\n    id: action\n    property string text: \"\"\n    property string iconName: \"\"\n    property url iconSource: \"\"\n    property string tooltip: \"\"\n    property string shortcut: \"\"\n    property bool enabled: true\n    property bool visible: true\n    property bool checkable: false\n    property bool checked: false\n    property bool separator: false\n    property var children: []\n    signal triggered(var source)\n    function trigger() { triggered(action) }\n}\n",
   "org/kde/kirigami/InlineMessage.qml": "import QtQuick\n\nItem {\n    id: inlineMsg\n    enum MessageType { Information = 0, Positive = 1, Warning = 2, Error = 3 }\n    property int type: 0\n    property string text: \"\"\n    property var actions: []\n    property bool showCloseButton: false\n    property var icon: ({})\n    implicitHeight: visible ? 36 : 0\n    visible: false\n}\n",

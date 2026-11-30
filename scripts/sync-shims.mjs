@@ -18,7 +18,7 @@ function collectShimFiles(dir, prefix = "") {
 }
 
 const entries = collectShimFiles(shimRoot);
-const out = `// Generated from cpp/shims/ by scripts/sync-shims.mjs — do not edit by hand.
+const out = `// Generated from cpp/shims/ by scripts/sync-shims.mjs - do not edit by hand.
 export const FALLBACK_QML_SHIMS: Readonly<Record<string, string>> = ${JSON.stringify(Object.fromEntries(entries), null, 2)};
 `;
 

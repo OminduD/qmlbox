@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>qmlbox - Render QML &amp; SDDM Themes in the Browser</title>
+  <meta name="description" content="How qmlbox renders Qt Quick QML files and SDDM themes in a browser with Qt 6.8.3 WebAssembly, plus a live interactive QML studio.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23ff5fa8' stroke='%231d1a4a' stroke-width='5'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='900' font-style='italic' font-size='22' fill='%23ffffff'%3EQML%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">QML</span>
+        <span class="brand-name">qmlbox</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#playground">Live Studio</a></li>
+          <li><a href="#modules">Modules</a></li>
+          <li><a href="#quick-start">How to Use</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-cta">
+        <sakuga-button id="header-try-btn">Try Live QML</sakuga-button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="wrap">
+    <!-- HERO -->
+    <section id="top" aria-labelledby="hero-heading">
+      <div class="hero-grid">
+        <div class="comic-panel pink-shadow hero-copy-panel">
+          <div>
+            <h1 id="hero-heading">Render QML &amp; SDDM themes in any browser.</h1>
+            <p class="lede">
+              <strong>qmlbox</strong> packages a TypeScript SDK and a single-threaded <strong>Qt 6.8.3 WebAssembly</strong> runtime (<code class="inline-code">wasm_singlethread</code>). Each render mounts normalized theme files into Emscripten MEMFS inside an isolated <code class="inline-code">&lt;iframe&gt;</code>, rewrites Qt 5 imports on the fly, and exposes SDDM and browser media bridges without <code class="inline-code">SharedArrayBuffer</code> or <code class="inline-code">COOP</code>/<code class="inline-code">COEP</code> headers.
+            </p>
+          </div>
+
+          <div>
+            <div class="install-row">
+              <code id="install-cmd">npm install qmlbox</code>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="install-cmd">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                  <span>Copy</span><span class="visually-hidden"> npm install command</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+
+            <div class="hero-actions">
+              <sakuga-button id="hero-boot-btn">Run Live Demo</sakuga-button>
+              <sakuga-button id="hero-sddm-btn" variant="secondary">Load SDDM Theme</sakuga-button>
+            </div>
+          </div>
+        </div>
+
+        <div class="comic-panel hero-arch-panel">
+          <div class="hero-panel-head">
+            <span class="hero-panel-title">Architecture &amp; Correct Setup</span>
+            <span class="panel-tag">No COOP / COEP</span>
+          </div>
+
+          <figure class="diagram-figure">
+            <svg viewBox="0 0 560 210" role="img" aria-labelledby="arch-svg-title">
+              <title id="arch-svg-title">qmlbox pipeline from loaders to Qt 6.8.3 WebAssembly canvas</title>
+              <rect x="0" y="0" width="560" height="210" rx="10" fill="#ffffff"/>
+              <rect x="16" y="20" width="154" height="72" rx="12" fill="#b8b3ff"/>
+              <rect x="10" y="14" width="154" height="72" rx="12" fill="#ffffff" stroke="#1d1a4a" stroke-width="3"/>
+              <text x="87" y="40" text-anchor="middle" fill="#5a4fd8" font-family="system-ui, sans-serif" font-size="11" font-weight="800">1. INPUT LOADERS</text>
+              <text x="87" y="59" text-anchor="middle" fill="#1d1a4a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">Code · ZIP · GitHub</text>
+              <text x="87" y="75" text-anchor="middle" fill="#524c86" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">lazy assets + media</text>
+
+              <path d="M172 50 H196" stroke="#ff5fa8" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="194,43 206,50 194,57" fill="#ff5fa8" stroke="#1d1a4a" stroke-width="1.5"/>
+
+              <rect x="214" y="20" width="146" height="72" rx="12" fill="#b8b3ff"/>
+              <rect x="208" y="14" width="146" height="72" rx="12" fill="#ffffff" stroke="#1d1a4a" stroke-width="3"/>
+              <text x="281" y="40" text-anchor="middle" fill="#5a4fd8" font-family="system-ui, sans-serif" font-size="11" font-weight="800">2. REWRITE &amp; INI</text>
+              <text x="281" y="59" text-anchor="middle" fill="#1d1a4a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">transformQmlImports</text>
+              <text x="281" y="75" text-anchor="middle" fill="#524c86" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">WebP/AVIF -&gt; PNG/GIF</text>
+
+              <path d="M362 50 H386" stroke="#ff5fa8" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="384,43 396,50 384,57" fill="#ff5fa8" stroke="#1d1a4a" stroke-width="1.5"/>
+
+              <rect x="404" y="20" width="142" height="72" rx="12" fill="#b8b3ff"/>
+              <rect x="398" y="14" width="142" height="72" rx="12" fill="#ffffff" stroke="#1d1a4a" stroke-width="3"/>
+              <text x="469" y="40" text-anchor="middle" fill="#5a4fd8" font-family="system-ui, sans-serif" font-size="11" font-weight="800">3. MEMFS + SHIMS</text>
+              <text x="469" y="59" text-anchor="middle" fill="#1d1a4a" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">/workspace/theme-N</text>
+              <text x="469" y="75" text-anchor="middle" fill="#524c86" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">qrc:/shims + fallback</text>
+
+              <path d="M469 92 V114" stroke="#ff5fa8" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="462,112 469,124 476,112" fill="#ff5fa8" stroke="#1d1a4a" stroke-width="1.5"/>
+
+              <rect x="16" y="132" width="530" height="66" rx="14" fill="#ff5fa8"/>
+              <rect x="10" y="126" width="530" height="66" rx="14" fill="#1d1a4a" stroke="#1d1a4a" stroke-width="3"/>
+              <text x="26" y="153" fill="#ff5fa8" font-family="system-ui, sans-serif" font-size="11.2" font-weight="900">4. ISOLATED IFRAME + QT 6.8.3 WASM + SANDBOXHOST.QML</text>
+              <text x="26" y="174" fill="#ffffff" font-family="ui-monospace, monospace" font-size="10.2" font-weight="600">qtLoad() -&gt; QQuickView -&gt; sddm mocks + MediaBridge -&gt; &lt;canvas&gt;</text>
+            </svg>
+          </figure>
+
+          <ol class="hero-usage-steps">
+            <li>
+              <span class="step-num">1</span>
+              <span><strong>Runtime:</strong> Omit <code class="inline-code">wasmBaseUrl</code> to use jsDelivr CDN, or enable <code class="inline-code">qmlbox/vite</code>, <code class="inline-code">qmlbox/next</code>, or <code class="inline-code">npx qmlbox</code>.</span>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <span><strong>Container:</strong> Give <code class="inline-code">container</code> explicit width &amp; height and create <code class="inline-code">new QmlViewer({ container })</code> on the client.</span>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <span><strong>Render &amp; Cleanup:</strong> Call <code class="inline-code">renderCode()</code> or <code class="inline-code">renderThemeFiles()</code>, and <code class="inline-code">viewer.destroy()</code> on unmount.</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how-it-works" class="reveal-panel" aria-labelledby="pipeline-heading">
+      <div class="section-head">
+        <h2 id="pipeline-heading">How <code class="inline-code">qmlbox</code> Works</h2>
+      </div>
+
+      <div class="comic-panel">
+        <div class="tabs-bar-wrap">
+          <sakuga-tabs id="pipeline-tabs" label="How qmlbox works stages">
+            <option value="load" selected>Load</option>
+            <option value="rewrite">Rewrite</option>
+            <option value="shims">Shims</option>
+            <option value="wasm">Wasm</option>
+          </sakuga-tabs>
+        </div>
+
+        <div class="pipeline-panel" id="stage-load" role="tabpanel" aria-label="Load: Input loaders and lazy assets">
+          <div class="step-cards">
+            <div class="step-item">
+              <h3><span class="step-num">01</span> Normalized Input Loaders</h3>
+              <p>
+                Build a <code class="inline-code">ThemeFileMap</code> with <code class="inline-code">fromCodeString()</code>, <code class="inline-code">fromSingleFile()</code>, <code class="inline-code">fromFolderInput()</code>, <code class="inline-code">fromZipFile()</code> (<code class="inline-code">fflate</code>, max 128 MiB / 4,096 files), or <code class="inline-code">fromGitHubRepo()</code>.
+              </p>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">02</span> Lazy Assets &amp; Media Transcoding</h3>
+              <p>
+                GitHub repositories defer large unreferenced assets and fetch only files referenced by QML or config. <code class="inline-code">.webp</code>, <code class="inline-code">.avif</code>, and <code class="inline-code">.ico</code> assets convert in browser canvas to PNG or animated GIF.
+              </p>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">03</span> SDDM Entry &amp; INI Merging</h3>
+              <p>
+                Reads <code class="inline-code">metadata.desktop</code> (<code class="inline-code">MainScript</code>, <code class="inline-code">ConfigFile</code>) with fallback to <code class="inline-code">Main.qml</code> and <code class="inline-code">theme.conf</code>, then merges <code class="inline-code">&lt;config&gt;.user</code> and <code class="inline-code">sddmConfig.config</code> overrides (<code class="inline-code">parseIni</code> / <code class="inline-code">parseThemeConfig</code>).
+              </p>
+            </div>
+          </div>
+
+          <div class="pipeline-aside">
+            <figure class="code-surface">
+              <figcaption class="code-head">
+                <span class="code-title" id="code-load-title">Load &amp; Render Multi-File Themes</span>
+                <span class="copy-wrap">
+                  <button type="button" class="copy-btn" command="--copy" commandfor="code-load-src">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                    <span>Copy</span><span class="visually-hidden"> loader code snippet</span>
+                  </button>
+                  <span class="copy-tip" role="status"></span>
+                </span>
+              </figcaption>
+              <pre class="code-pre" role="region" aria-labelledby="code-load-title" tabindex="0"><code id="code-load-src">import { QmlViewer, fromGitHubRepo } from "qmlbox";
+
+const files = await fromGitHubRepo(
+  "https://github.com/sddm/sddm/tree/develop/data/themes/maldives",
+  { ref: "develop", subdirectory: "data/themes/maldives" },
+);
+
+await viewer.renderThemeFiles(files, {
+  entryFile: "Main.qml", // optional if metadata.desktop exists
+  qmlVersion: "auto",
+  scaleMode: "auto",
+});</code></pre>
+            </figure>
+
+            <div class="step-item tinted">
+              <p><strong>Multiple themes in one archive?</strong> Pass an explicit <code class="inline-code">entryFile</code> string or options object so <code class="inline-code">renderThemeFiles()</code> resolves the matching <code class="inline-code">metadata.desktop</code> root.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipeline-panel" id="stage-rewrite" role="tabpanel" aria-label="Rewrite: QML import and syntax transformer" hidden>
+          <div class="step-cards">
+            <div class="step-item">
+              <h3><span class="step-num">01</span> Live <code class="inline-code">transformQmlImports()</code></h3>
+              <p>Pick a target <code class="inline-code">qmlVersion</code> to inspect how imports normalize before writing to MEMFS:</p>
+              <div style="margin-block-start: 0.65rem;">
+                <sakuga-radio id="pipeline-version-radio" label="Preview import transformation version" value="6.8">
+                  <option value="auto">auto (preserve Qt 6 / QtQuick 2.x; upgrade 1.x)</option>
+                  <option value="6.8" selected>6.8 (unversioned Qt 6 + Qt5Compat)</option>
+                  <option value="2.15">2.15 (explicit QtQuick 2.15)</option>
+                  <option value="2.0">2.0 (explicit QtQuick 2.0)</option>
+                </sakuga-radio>
+              </div>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">02</span> Qt 5 Compatibility Adapters</h3>
+              <p>
+                Converts named <code class="inline-code">FontLoader</code> blocks, rewrites <code class="inline-code">RegExpValidator</code> (<code class="inline-code">regExp</code> -&gt; <code class="inline-code">regularExpression</code>) and <code class="inline-code">ExclusiveGroup</code> -&gt; <code class="inline-code">ButtonGroup</code>, guards <code class="inline-code">Qt.resolvedUrl(x ?? "")</code>, and injects missing <code class="inline-code">VirtualKeyboardSettings</code> imports.
+              </p>
+            </div>
+          </div>
+
+          <div class="pipeline-aside">
+            <figure class="code-surface">
+              <figcaption class="code-head">
+                <span class="code-title" id="code-rewrite-title">transformQmlImports(sample, "<span id="rewrite-ver-badge">6.8</span>")</span>
+                <span class="copy-wrap">
+                  <button type="button" class="copy-btn" command="--copy" commandfor="live-transform-output">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                    <span>Copy</span><span class="visually-hidden"> transformed QML output</span>
+                  </button>
+                  <span class="copy-tip" role="status"></span>
+                </span>
+              </figcaption>
+              <pre class="code-pre" role="region" aria-labelledby="code-rewrite-title" tabindex="0"><code id="live-transform-output"></code></pre>
+            </figure>
+          </div>
+        </div>
+
+        <div class="pipeline-panel" id="stage-shims" role="tabpanel" aria-label="Shims: MEMFS virtual filesystem and QML shims" hidden>
+          <div class="step-cards">
+            <div class="step-item">
+              <h3><span class="step-num">01</span> Cache-Busting MEMFS</h3>
+              <p>
+                Calls <code class="inline-code">clearWorkspace()</code> and writes files to <code class="inline-code">/workspace/theme-&lt;generation&gt;/</code> so Qt's internal component and image caches never serve stale files across re-renders.
+              </p>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">02</span> Dual-Layer QML Shims</h3>
+              <p>
+                Built-in <code class="inline-code">qrc:/shims</code> inside Wasm and fallback workspace shims (<code class="inline-code">SddmComponents</code>, <code class="inline-code">org.kde.plasma</code>, <code class="inline-code">org.kde.kirigami</code>, <code class="inline-code">Qt5Compat.GraphicalEffects</code>, <code class="inline-code">QtMultimedia</code>, <code class="inline-code">VirtualKeyboard</code>) load whenever not overridden by the theme.
+              </p>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">03</span> SDDM Context &amp; Scaling</h3>
+              <p>
+                Seeds <code class="inline-code">/usr/share/sddm/{flags,faces}</code> and exposes <code class="inline-code">sddm</code>, <code class="inline-code">userModel</code>, <code class="inline-code">sessionModel</code>, <code class="inline-code">config</code>, <code class="inline-code">keyboard</code>, <code class="inline-code">screenModel</code>, and <code class="inline-code">primaryScreen</code> via <code class="inline-code">SandboxHost.qml</code> (<code class="inline-code">scaleMode</code> scales 1280×720 SDDM themes proportionally).
+              </p>
+            </div>
+          </div>
+
+          <div class="pipeline-aside">
+            <figure class="code-surface">
+              <figcaption class="code-head">
+                <span class="code-title" id="code-shims-title">Emscripten MEMFS &amp; Context Tree</span>
+                <span class="copy-wrap">
+                  <button type="button" class="copy-btn" command="--copy" commandfor="code-shims-src">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                    <span>Copy</span><span class="visually-hidden"> virtual filesystem tree</span>
+                  </button>
+                  <span class="copy-tip" role="status"></span>
+                </span>
+              </figcaption>
+              <pre class="code-pre" role="region" aria-labelledby="code-shims-title" tabindex="0"><code id="code-shims-src">/usr/share/sddm/{flags,faces}/
+/workspace/
+  ├── __qmlbox_media/         &lt;- MediaBridge JPEG frame slots
+  └── theme-N/                &lt;- fresh generation per render
+      ├── Main.qml
+      ├── theme.conf
+      ├── SddmComponents/
+      ├── org/kde/plasma/{core,components,extras}/
+      ├── Qt5Compat/GraphicalEffects/
+      ├── QtMultimedia/
+      └── QtQuick/VirtualKeyboard/</code></pre>
+            </figure>
+
+            <div class="step-item tinted">
+              <p><strong>Live updates without reload:</strong> <code class="inline-code">viewer.setSddmConfig(...)</code> and <code class="inline-code">viewer.setScaleMode(...)</code> update mocked greeter properties and viewport scaling immediately on the active scene.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipeline-panel" id="stage-wasm" role="tabpanel" aria-label="Wasm: Qt 6.8.3 engine and MediaBridge" hidden>
+          <div class="step-cards">
+            <div class="step-item">
+              <h3><span class="step-num">01</span> Isolated Iframe &amp; Streaming Wasm</h3>
+              <p>
+                Mounts an isolated <code class="inline-code">&lt;iframe&gt;</code>, streams <code class="inline-code">qml_engine.wasm</code> via <code class="inline-code">WebAssembly.compileStreaming()</code> with <code class="inline-code">qtloader.js</code>, and runs single-threaded Qt 6.8.3 with zero <code class="inline-code">COOP</code>/<code class="inline-code">COEP</code> headers.
+              </p>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">02</span> Viewport Observers &amp; Cleanup</h3>
+              <p>
+                <code class="inline-code">IntersectionObserver</code> and <code class="inline-code">visibilitychange</code> pause Qt rendering when off-screen (<code class="inline-code">setRenderingEnabled(false)</code>); <code class="inline-code">ResizeObserver</code> dispatches resize events; <code class="inline-code">destroy()</code> shuts down Qt and removes the iframe.
+              </p>
+            </div>
+            <div class="step-item">
+              <h3><span class="step-num">03</span> Browser MediaBridge</h3>
+              <p>
+                Intercepts <code class="inline-code">__QMLBOX_MEDIA__:</code> console commands from QML <code class="inline-code">MediaPlayer</code> / <code class="inline-code">VideoOutput</code>, plays HTML5 <code class="inline-code">&lt;video&gt;</code>/<code class="inline-code">&lt;audio&gt;</code> elements in the host document, and syncs JPEG frames into MEMFS.
+              </p>
+            </div>
+          </div>
+
+          <div class="pipeline-aside">
+            <figure class="code-surface">
+              <figcaption class="code-head">
+                <span class="code-title" id="code-wasm-title">cpp/main.cpp Embind Bindings</span>
+                <span class="copy-wrap">
+                  <button type="button" class="copy-btn" command="--copy" commandfor="code-wasm-src">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                    <span>Copy</span><span class="visually-hidden"> C++ Embind snippet</span>
+                  </button>
+                  <span class="copy-tip" role="status"></span>
+                </span>
+              </figcaption>
+              <pre class="code-pre" role="region" aria-labelledby="code-wasm-title" tabindex="0"><code id="code-wasm-src">EMSCRIPTEN_BINDINGS(qmlbox) {
+    emscripten::function("loadMainQml", &amp;loadMainQml);
+    emscripten::function("updateSddmConfig", &amp;updateSddmConfig);
+    emscripten::function("clearWorkspace", &amp;clearWorkspace);
+    emscripten::function("setRenderingEnabled", &amp;setRenderingEnabled);
+    emscripten::function("shutdown", &amp;shutdown);
+}</code></pre>
+            </figure>
+
+            <div class="step-item tinted">
+              <p><strong>Pre-warming &amp; errors:</strong> Call <code class="inline-code">viewer.init()</code> early to download Wasm ahead of user interaction, and attach <code class="inline-code">onProgress</code> + <code class="inline-code">onError</code> to surface QML load or runtime diagnostics.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE STUDIO -->
+    <section id="playground" class="reveal-panel" aria-labelledby="studio-heading">
+      <div class="section-head">
+        <h2 id="studio-heading">Live QML &amp; SDDM Studio</h2>
+      </div>
+
+      <div class="studio-grid">
+        <div class="comic-panel studio-controls">
+          <div class="tabs-bar-wrap" style="margin-block-end: 0;">
+            <sakuga-tabs id="studio-tabs" label="Studio input modes">
+              <option value="code" selected>Code</option>
+              <option value="sddm">SDDM</option>
+              <option value="files">Files</option>
+              <option value="engine">Engine</option>
+            </sakuga-tabs>
+          </div>
+
+          <!-- Code Tab -->
+          <div class="studio-panel" id="studio-code" role="tabpanel" aria-label="QML code editor and presets">
+            <div class="preset-row" role="group" aria-label="QML sample presets">
+              <button type="button" class="preset-chip" data-preset="sakuga" aria-pressed="true">Anime Scene Card</button>
+              <button type="button" class="preset-chip" data-preset="sddm" aria-pressed="false">SDDM + Plasma</button>
+              <button type="button" class="preset-chip" data-preset="legacy" aria-pressed="false">Qt 5 Legacy Rewrite</button>
+              <button type="button" class="preset-chip" data-preset="effects" aria-pressed="false">Layouts + VKB</button>
+            </div>
+
+            <div class="editor-wrap">
+              <label class="editor-label" for="qml-editor">
+                <span>Main.qml</span>
+              </label>
+              <textarea id="qml-editor" class="code-editor" spellcheck="false" autocapitalize="off"></textarea>
+            </div>
+
+            <div class="field-box">
+              <span class="field-title"><code class="inline-code">qmlVersion</code></span>
+              <sakuga-radio id="studio-version-radio" label="Target QML import version" value="auto">
+                <option value="auto" selected>auto</option>
+                <option value="6.8">6.8</option>
+                <option value="2.15">2.15</option>
+                <option value="2.12">2.12</option>
+                <option value="2.0">2.0</option>
+              </sakuga-radio>
+            </div>
+
+            <div class="run-row">
+              <sakuga-button id="run-qml-btn">Run QML</sakuga-button>
+              <sakuga-button id="reset-qml-btn" variant="secondary">Reset Preset</sakuga-button>
+            </div>
+
+            <details class="diag-box" style="border-color: var(--ink); background: var(--surface-tint); color: var(--ink);">
+              <summary>Transformed QML (<code class="inline-code">transformQmlImports()</code>)</summary>
+              <pre id="studio-transformed-code" tabindex="0"></pre>
+            </details>
+          </div>
+
+          <!-- SDDM Tab -->
+          <div class="studio-panel" id="studio-sddm" role="tabpanel" aria-label="SDDM mock configuration" hidden>
+            <div class="field-box">
+              <label class="field-title" for="sddm-host-input"><code class="inline-code">sddm.hostName</code></label>
+              <sakuga-input id="sddm-host-input" label="SDDM hostName" placeholder="sakuga-station" value="sakuga-station"></sakuga-input>
+            </div>
+
+            <div class="control-grid-2">
+              <div class="field-box">
+                <span class="field-title"><code class="inline-code">sddm.loginSucceeds</code></span>
+                <div class="toggle-slot">
+                  <sakuga-toggle id="sddm-login-toggle" label="Mock login succeeds" checked></sakuga-toggle>
+                </div>
+              </div>
+
+              <div class="field-box">
+                <span class="field-title">Power Capabilities</span>
+                <div class="checkbox-stack">
+                  <sakuga-checkbox id="cap-poweroff" checked>canPowerOff</sakuga-checkbox>
+                  <sakuga-checkbox id="cap-reboot" checked>canReboot</sakuga-checkbox>
+                  <sakuga-checkbox id="cap-suspend" checked>canSuspend</sakuga-checkbox>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <span class="field-title"><code class="inline-code">config.DimBackground</code></span>
+              <div class="slider-slot">
+                <sakuga-slider id="sddm-dim-slider" label="DimBackground percentage" min="0" max="100" step="5" value="20" unit="%"></sakuga-slider>
+              </div>
+            </div>
+
+            <div class="run-row">
+              <sakuga-button id="apply-sddm-btn">Apply SDDM Config</sakuga-button>
+              <sakuga-button id="load-sddm-demo-btn" variant="secondary">SDDM Demo</sakuga-button>
+            </div>
+          </div>
+
+          <!-- Files & GitHub Tab -->
+          <div class="studio-panel" id="studio-files" role="tabpanel" aria-label="Load local files, ZIP archives, or GitHub themes" hidden>
+            <div class="field-box">
+              <span class="field-title">Local Files &amp; ZIP</span>
+              <div class="file-actions">
+                <label class="file-picker">Single .qml <input type="file" id="single-file-input" accept=".qml"></label>
+                <label class="file-picker">Theme folder <input type="file" id="folder-input" webkitdirectory multiple></label>
+                <label class="file-picker">ZIP archive <input type="file" id="zip-input" accept=".zip,application/zip"></label>
+              </div>
+              <div class="drop-zone" id="zip-drop-zone">
+                <strong>Drop a <code class="inline-code">.zip</code> theme archive here</strong>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <span class="field-title">GitHub (<code class="inline-code">fromGitHubRepo</code>)</span>
+              <sakuga-input id="github-url-input" label="GitHub repository or folder URL" type="url" value="https://github.com/sddm/sddm/tree/develop/data/themes/maldives" placeholder="https://github.com/owner/theme" style="--sk-input-width: 100%;"></sakuga-input>
+              <label class="field-title" for="entry-file-input" style="margin-block-start: 0.4rem;">Entry File Override</label>
+              <sakuga-input id="entry-file-input" label="Optional QML entry file" placeholder="Main.qml" style="--sk-input-width: 100%;"></sakuga-input>
+              <div class="run-row">
+                <sakuga-button id="github-load-btn">Fetch GitHub Theme</sakuga-button>
+                <sakuga-button id="github-maldives-btn" variant="secondary">Maldives Sample</sakuga-button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Engine Tab -->
+          <div class="studio-panel" id="studio-engine" role="tabpanel" aria-label="QmlViewer runtime options" hidden>
+            <div class="control-grid-2">
+              <div class="field-box">
+                <span class="field-title"><code class="inline-code">scaleMode</code></span>
+                <sakuga-radio id="scale-mode-radio" label="Viewport scale mode">
+                  <option value="auto" selected>auto</option>
+                  <option value="fit">fit</option>
+                  <option value="none">none</option>
+                </sakuga-radio>
+              </div>
+
+              <div class="field-box">
+                <span class="field-title"><code class="inline-code">showWarnings</code></span>
+                <div class="toggle-slot">
+                  <sakuga-toggle id="warnings-toggle" label="Show non-fatal QML warnings" checked></sakuga-toggle>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <span class="field-title"><code class="inline-code">maxPixelRatio</code></span>
+              <div class="slider-slot">
+                <sakuga-slider id="max-dpr-slider" label="Maximum device pixel ratio" min="1" max="3" step="0.5" value="2" unit="x"></sakuga-slider>
+              </div>
+            </div>
+
+            <div class="run-row">
+              <sakuga-button id="reboot-engine-btn" variant="secondary">Reboot Wasm Engine</sakuga-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Viewport Stage -->
+        <div class="comic-panel pink-shadow viewport-panel">
+          <div class="viewport-bar">
+            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+              <h3>Live Qt 6.8.3 Canvas</h3>
+              <output class="status-pill" id="viewer-status" aria-live="polite">Initializing Qt…</output>
+            </div>
+
+            <sakuga-tooltip text="Qt renders inside an isolated iframe with capped devicePixelRatio." label="About the preview iframe"></sakuga-tooltip>
+          </div>
+
+          <div class="viewport-stage" id="viewport-stage">
+            <div id="viewport"></div>
+            <div class="viewport-loader" id="viewport-loader" role="status" aria-live="polite">
+              <sakuga-progress id="qml-load-progress" label="Loading QML"></sakuga-progress>
+              <p class="loader-caption" id="loader-caption">Loading Qt 6.8.3 WebAssembly &amp; QML…</p>
+            </div>
+          </div>
+
+          <details id="diagnostics" class="diag-box" hidden>
+            <summary>QML Diagnostics</summary>
+            <pre id="diagnostics-log" tabindex="0"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPORTED MODULES -->
+    <section id="modules" class="reveal-panel" aria-labelledby="modules-heading">
+      <div class="section-head">
+        <h2 id="modules-heading">Supported Modules, Shims &amp; Mocks</h2>
+      </div>
+
+      <div class="comic-panel">
+        <div tabindex="0" role="region" aria-labelledby="modules-table-caption" class="table-wrapper">
+          <table class="matrix-table">
+            <caption id="modules-table-caption">Qt 6.8.3 Modules, Fallback Shims, and Mocked Globals</caption>
+            <thead>
+              <tr>
+                <th scope="col">Layer / Module</th>
+                <th scope="col">Provided By</th>
+                <th scope="col">Capabilities</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">QtQuick · Controls · Layouts · Shapes · Effects</th>
+                <td>Qt 6.8.3 (<code class="inline-code">wasm_singlethread</code>)</td>
+                <td>Scene graph, <code class="inline-code">Basic</code> Controls, layouts, shapes, <code class="inline-code">MultiEffect</code>, and SVG (<code class="inline-code">QSvgPlugin</code>).</td>
+              </tr>
+              <tr>
+                <th scope="row">Qt5Compat.GraphicalEffects &amp; QtGraphicalEffects</th>
+                <td><code class="inline-code">qrc:/shims</code> + fallback shims</td>
+                <td>DropShadow, FastBlur, GaussianBlur, Glow, ColorOverlay, OpacityMask, and Canvas gradients.</td>
+              </tr>
+              <tr>
+                <th scope="row">SddmComponents 2.0 &amp; Plasma</th>
+                <td><code class="inline-code">qrc:/shims</code> + fallback shims</td>
+                <td><code class="inline-code">SDDM.Clock</code>, <code class="inline-code">plasma.components</code> 2.0/3.0, <code class="inline-code">plasma.core</code>, <code class="inline-code">ksvg</code>, and <code class="inline-code">org.kde.kirigami</code>.</td>
+              </tr>
+              <tr>
+                <th scope="row">QtMultimedia &amp; MediaBridge</th>
+                <td>QML Shim + Browser Bridge</td>
+                <td>PNG/GIF conversion for <code class="inline-code">.webp</code>/<code class="inline-code">.avif</code>/<code class="inline-code">.ico</code>, plus HTML5 <code class="inline-code">&lt;video&gt;</code>/<code class="inline-code">&lt;audio&gt;</code> frame sync.</td>
+              </tr>
+              <tr>
+                <th scope="row">QtQuick.VirtualKeyboard</th>
+                <td>Bundled <code class="inline-code">InputPanel</code> Shim</td>
+                <td>On-screen keyboard and automatic <code class="inline-code">VirtualKeyboardSettings</code> import injection.</td>
+              </tr>
+              <tr>
+                <th scope="row">sddm · userModel · sessionModel · config</th>
+                <td><code class="inline-code">SandboxHost.qml</code> Context</td>
+                <td>Mock greeter login/power signals, INI lookup methods, keyboard layouts, and screen geometry.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO USE -->
+    <section id="quick-start" class="reveal-panel" aria-labelledby="qs-heading">
+      <div class="section-head">
+        <h2 id="qs-heading">How to Use <code class="inline-code">qmlbox</code> Correctly</h2>
+      </div>
+
+      <div class="quickstart-grid">
+        <article class="comic-panel qs-card">
+          <h3>1. Sized Container &amp; Client Lifecycle</h3>
+          <p class="field-hint">
+            Give <code class="inline-code">#preview</code> explicit width and height. Omit <code class="inline-code">wasmBaseUrl</code> to stream from jsDelivr automatically, initialize only in the browser (never SSR), and call <code class="inline-code">destroy()</code> on unmount.
+          </p>
+          <figure class="code-surface">
+            <figcaption class="code-head">
+              <span class="code-title" id="qs-cdn-title">app.ts (Zero-Config CDN)</span>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="qs-cdn-code">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                  <span>Copy</span><span class="visually-hidden"> browser snippet</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </figcaption>
+            <pre class="code-pre" role="region" aria-labelledby="qs-cdn-title" tabindex="0"><code id="qs-cdn-code">// Container must have non-zero CSS width &amp; height
+import { QmlViewer } from "qmlbox";
+
+const el = document.getElementById("preview")!;
+const viewer = new QmlViewer({
+  container: el,
+  qmlVersion: "auto", // "6.8" | "2.15" | "2.12"
+  onProgress: (pct) =&gt; console.log(pct),
+  onError: (msg) =&gt; console.warn(msg),
+});
+
+await viewer.renderCode(`
+  import QtQuick
+  Rectangle { color: "#1d1a4a" }
+`);
+
+// Call viewer.destroy() on unmount</code></pre>
+          </figure>
+        </article>
+
+        <article class="comic-panel qs-card">
+          <h3>2. Render Multi-File &amp; SDDM Themes</h3>
+          <p class="field-hint">
+            Use <code class="inline-code">fromGitHubRepo()</code>, <code class="inline-code">fromZipFile()</code>, or <code class="inline-code">fromFolderInput()</code> and pass the resulting map to <code class="inline-code">renderThemeFiles()</code>. Update mocks live with <code class="inline-code">setSddmConfig()</code>.
+          </p>
+          <figure class="code-surface">
+            <figcaption class="code-head">
+              <span class="code-title" id="qs-sddm-title">sddm-preview.ts</span>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="qs-sddm-code">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                  <span>Copy</span><span class="visually-hidden"> SDDM preview code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </figcaption>
+            <pre class="code-pre" role="region" aria-labelledby="qs-sddm-title" tabindex="0"><code id="qs-sddm-code">import { fromGitHubRepo } from "qmlbox";
+
+const files = await fromGitHubRepo(
+  "https://github.com/sddm/sddm",
+  {
+    ref: "develop",
+    subdirectory: "data/themes/maldives",
+  },
+);
+
+viewer.setSddmConfig({
+  hostName: "preview",
+  loginSucceeds: true,
+  users: [{ name: "demo" }],
+  config: { DimBackground: "0.2" },
+});
+
+await viewer.renderThemeFiles(files, {
+  scaleMode: "auto",
+});</code></pre>
+          </figure>
+        </article>
+
+        <article class="comic-panel qs-card">
+          <h3>3. Self-Host with Vite or Next.js</h3>
+          <p class="field-hint">
+            Use <code class="inline-code">qmlbox/vite</code> or <code class="inline-code">qmlbox/next</code> to serve and bundle the ~22 MB Wasm runtime from <code class="inline-code">/qml-runtime/</code> with <code class="inline-code">application/wasm</code> headers and zero manual file copying.
+          </p>
+          <figure class="code-surface">
+            <figcaption class="code-head">
+              <span class="code-title" id="qs-bundler-title">vite.config.ts / next.config.mjs</span>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="qs-bundler-code">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                  <span>Copy</span><span class="visually-hidden"> Vite and Next.js config</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </figcaption>
+            <pre class="code-pre" role="region" aria-labelledby="qs-bundler-title" tabindex="0"><code id="qs-bundler-code">// vite.config.ts
+import { defineConfig } from "vite";
+import { qmlbox } from "qmlbox/vite";
+
+export default defineConfig({
+  plugins: [qmlbox()], // serves /qml-runtime/
+});
+
+// next.config.mjs (mount QmlViewer in client effect)
+import { withQmlbox } from "qmlbox/next";
+
+export default withQmlbox({
+  // Supports Turbopack, Webpack &amp; static export
+});</code></pre>
+          </figure>
+        </article>
+
+        <article class="comic-panel qs-card">
+          <h3>4. Custom Hosts &amp; Static Servers (<code class="inline-code">npx qmlbox</code>)</h3>
+          <p class="field-hint">
+            For Astro, SvelteKit, Nuxt, or plain HTML self-hosting, copy the runtime with the CLI helper, pass <code class="inline-code">wasmBaseUrl</code>, and serve <code class="inline-code">.wasm</code> as <code class="inline-code">application/wasm</code>. <code class="inline-code">COOP</code>/<code class="inline-code">COEP</code> headers are not required.
+          </p>
+          <figure class="code-surface">
+            <figcaption class="code-head">
+              <span class="code-title" id="qs-cli-title">CLI + wasmBaseUrl Option</span>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="qs-cli-code">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                  <span>Copy</span><span class="visually-hidden"> CLI and custom host snippet</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </figcaption>
+            <pre class="code-pre" role="region" aria-labelledby="qs-cli-title" tabindex="0"><code id="qs-cli-code"># Copy runtime files locally:
+npx qmlbox public/qml-runtime
+
+# Serve .wasm as application/wasm (no COOP/COEP)
+const viewer = new QmlViewer({
+  container: el,
+  wasmBaseUrl: "/qml-runtime/",
+  maxPixelRatio: 2,
+  showWarnings: true,
+});</code></pre>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="reveal-panel" aria-labelledby="faq-heading">
+      <div class="section-head">
+        <h2 id="faq-heading">FAQ</h2>
+      </div>
+
+      <div class="comic-panel accordion" aria-labelledby="faq-heading">
+        <details open>
+          <summary>How should QmlViewer be mounted and cleaned up in React or Next.js?</summary>
+          <div class="faq-body">
+            <p>
+              <code class="inline-code">QmlViewer</code> creates an <code class="inline-code">&lt;iframe&gt;</code> and loads WebAssembly in the browser, so instantiate it only inside client code (such as <code class="inline-code">useEffect</code> in React) on a container with non-zero width and height, and call <code class="inline-code">viewer.destroy()</code> in cleanup.
+            </p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Why doesn't qmlbox require COOP/COEP headers?</summary>
+          <div class="faq-body">
+            <p>
+              <code class="inline-code">qmlbox</code> builds Qt 6.8.3 with <code class="inline-code">wasm_singlethread</code> instead of pthreads, so it avoids <code class="inline-code">SharedArrayBuffer</code> and runs in standard static hosts and iframes without cross-origin isolation headers.
+            </p>
+          </div>
+        </details>
+
+        <details>
+          <summary>How do videos, WebP/AVIF backgrounds, and scaleMode work?</summary>
+          <div class="faq-body">
+            <p>
+              Before loading MEMFS, browser canvas decoding converts <code class="inline-code">.webp</code>, <code class="inline-code">.avif</code>, and <code class="inline-code">.ico</code> assets into PNG or animated GIF, while <code class="inline-code">MediaBridge</code> plays HTML5 <code class="inline-code">&lt;video&gt;</code>/<code class="inline-code">&lt;audio&gt;</code> and writes JPEG frames to <code class="inline-code">/workspace/__qmlbox_media/</code>. Setting <code class="inline-code">scaleMode: "auto"</code> scales 1280×720 SDDM themes proportionally inside smaller containers (<code class="inline-code">"fit"</code> scales all themes; <code class="inline-code">"none"</code> disables scaling).
+            </p>
+          </div>
+        </details>
+
+        <details>
+          <summary>How are SDDM themes resolved and configured?</summary>
+          <div class="faq-body">
+            <p>
+              <code class="inline-code">renderThemeFiles()</code> reads <code class="inline-code">metadata.desktop</code> (<code class="inline-code">MainScript</code>, <code class="inline-code">ConfigFile</code>), defaults to <code class="inline-code">Main.qml</code> and <code class="inline-code">theme.conf</code> (or the first <code class="inline-code">.conf</code>), merges <code class="inline-code">&lt;config&gt;.user</code> and <code class="inline-code">sddmConfig.config</code> overrides, and exposes mocked <code class="inline-code">sddm</code>, <code class="inline-code">userModel</code>, <code class="inline-code">sessionModel</code>, <code class="inline-code">config</code>, <code class="inline-code">keyboard</code>, <code class="inline-code">screenModel</code>, and <code class="inline-code">primaryScreen</code> globals.
+            </p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div><strong>qmlbox</strong> · Qt 6.8.3 WebAssembly QML &amp; SDDM Preview SDK (GPL-3.0-only)</div>
+    </div>
+  </footer>
+
+  <div class="toast-dock">
+    <sakuga-toast id="site-toast"></sakuga-toast>
+  </div>
+
+  <!-- Load Sakuga VFX components as plain classic scripts sharing window.SakugaFX -->
+  <script src="%BASE_URL%sakuga-vfx/button.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/toggle.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/slider.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/checkbox.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/radio.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/input.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/tabs.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/progress.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/toast.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/tooltip.js"></script>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
