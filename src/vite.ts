@@ -43,7 +43,7 @@ function contentTypeFor(filename: string): string {
     : "application/javascript; charset=utf-8";
 }
 
-function createMiddleware(basePath: string, wasmDir: string) {
+function createMiddleware(basePath: string, wasmDir: string, cacheControl: string) {
   return (req: IncomingRequest, res: ServerResponse, next: () => void): void => {
     if (req.method !== "GET" && req.method !== "HEAD") {
       next();
@@ -69,7 +69,7 @@ function createMiddleware(basePath: string, wasmDir: string) {
     res.statusCode = 200;
     res.setHeader("Content-Type", contentTypeFor(name));
     res.setHeader("Content-Length", stat.size);
-    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.setHeader("Cache-Control", cacheControl);
     if (req.method === "HEAD") {
       res.end();
       return;
@@ -83,7 +83,8 @@ export function qmlbox(options: QmlboxViteOptions = {}): QmlboxVitePlugin {
   const basePath = normalizeBasePath(options.basePath);
   const outputSubdir = basePath.replace(/^\/+|\/+$/g, "");
   const wasmDir = resolveWasmDir();
-  const middleware = createMiddleware(basePath, wasmDir);
+  const devMiddleware = createMiddleware(basePath, wasmDir, "no-cache");
+  const previewMiddleware = createMiddleware(basePath, wasmDir, "public, max-age=3600");
 
   return {
     name: "qmlbox",
@@ -98,10 +99,10 @@ export function qmlbox(options: QmlboxViteOptions = {}): QmlboxVitePlugin {
       };
     },
     configureServer(server) {
-      server.middlewares.use(middleware);
+      server.middlewares.use(devMiddleware);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(middleware);
+      server.middlewares.use(previewMiddleware);
     },
     generateBundle() {
       for (const name of WASM_FILENAMES) {

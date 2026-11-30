@@ -202,6 +202,29 @@ function adaptLegacyQml(source: string, upgradeControls1: boolean): string {
   return guardResolvedUrlCalls(out);
 }
 
+function injectMissingImports(source: string, versionRewrite: string): string {
+  if (
+    /\bVirtualKeyboardSettings\s*\./.test(source) &&
+    !/^\s*import\s+QtQuick\.VirtualKeyboard\.Settings\b/m.test(source) &&
+    !/\bid\s*:\s*VirtualKeyboardSettings\b/.test(source)
+  ) {
+    const importStmt = versionRewrite
+      ? `import QtQuick.VirtualKeyboard.Settings ${versionRewrite}`
+      : "import QtQuick.VirtualKeyboard.Settings";
+    const lines = source.split(/\r?\n/);
+    let lastImportIdx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (/^\s*import\s+/.test(lines[i]!)) lastImportIdx = i;
+    }
+    if (lastImportIdx >= 0) {
+      lines[lastImportIdx] = `${lines[lastImportIdx]}; ${importStmt}`;
+      return lines.join("\n");
+    }
+    return `${importStmt}\n${source}`;
+  }
+  return source;
+}
+
 export function transformQmlImports(source: string, version: QmlVersion): string {
   const target = parseTargetVersion(version);
   let usesControls1 = false;
@@ -262,5 +285,6 @@ export function transformQmlImports(source: string, version: QmlVersion): string
     })
     .join("\n");
 
-  return adaptLegacyQml(rewritten, usesControls1 || target.mode === "qt6");
+  const legacyAdapted = adaptLegacyQml(rewritten, usesControls1 || target.mode === "qt6");
+  return injectMissingImports(legacyAdapted, target.mode === "qtquick2" ? target.version : "");
 }
