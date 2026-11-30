@@ -100,6 +100,147 @@ function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
+const LOADER_STYLES = `
+  .qmlbox-loader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #161b22;
+    opacity: 1;
+    transition: opacity 0.2s ease-out, display 0.2s allow-discrete;
+    pointer-events: auto;
+  }
+
+  .qmlbox-loader-overlay[hidden] {
+    display: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    .qmlbox-loader-overlay:not([hidden]) {
+      opacity: 0;
+    }
+  }
+
+  .qmlbox-loader-container {
+    --uib-size: 45px;
+    --uib-color: #e6edf3;
+    --uib-speed: 1.75s;
+    position: relative;
+    height: var(--uib-size);
+    width: var(--uib-size);
+    animation: qmlbox-loader-rotate calc(var(--uib-speed) * 4) linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .qmlbox-loader-container {
+      --uib-speed: 7s;
+    }
+  }
+
+  @keyframes qmlbox-loader-rotate {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  .qmlbox-loader-particle {
+    position: absolute;
+    top: 0%;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+  }
+
+  .qmlbox-loader-particle:nth-child(1) { --uib-delay: 0; transform: rotate(8deg); }
+  .qmlbox-loader-particle:nth-child(2) { --uib-delay: -0.4; transform: rotate(36deg); }
+  .qmlbox-loader-particle:nth-child(3) { --uib-delay: -0.9; transform: rotate(72deg); }
+  .qmlbox-loader-particle:nth-child(4) { --uib-delay: -0.5; transform: rotate(90deg); }
+  .qmlbox-loader-particle:nth-child(5) { --uib-delay: -0.3; transform: rotate(144deg); }
+  .qmlbox-loader-particle:nth-child(6) { --uib-delay: -0.2; transform: rotate(180deg); }
+  .qmlbox-loader-particle:nth-child(7) { --uib-delay: -0.6; transform: rotate(216deg); }
+  .qmlbox-loader-particle:nth-child(8) { --uib-delay: -0.7; transform: rotate(252deg); }
+  .qmlbox-loader-particle:nth-child(9) { --uib-delay: -0.1; transform: rotate(300deg); }
+  .qmlbox-loader-particle:nth-child(10) { --uib-delay: -0.8; transform: rotate(324deg); }
+  .qmlbox-loader-particle:nth-child(11) { --uib-delay: -1.2; transform: rotate(335deg); }
+  .qmlbox-loader-particle:nth-child(12) { --uib-delay: -0.5; transform: rotate(290deg); }
+  .qmlbox-loader-particle:nth-child(13) { --uib-delay: -0.2; transform: rotate(240deg); }
+
+  .qmlbox-loader-particle::before {
+    content: "";
+    position: absolute;
+    height: 17.5%;
+    width: 17.5%;
+    border-radius: 50%;
+    background-color: var(--uib-color);
+    flex-shrink: 0;
+    transition: background-color 0.3s ease;
+    --uib-d: calc(var(--uib-delay) * var(--uib-speed));
+    animation: qmlbox-loader-orbit var(--uib-speed) linear var(--uib-d) infinite;
+  }
+
+  @keyframes qmlbox-loader-orbit {
+    0% { transform: translate(calc(var(--uib-size) * 0.5)) scale(0.73684); opacity: 0.65; }
+    5% { transform: translate(calc(var(--uib-size) * 0.4)) scale(0.684208); opacity: 0.58; }
+    10% { transform: translate(calc(var(--uib-size) * 0.3)) scale(0.631576); opacity: 0.51; }
+    15% { transform: translate(calc(var(--uib-size) * 0.2)) scale(0.578944); opacity: 0.44; }
+    20% { transform: translate(calc(var(--uib-size) * 0.1)) scale(0.526312); opacity: 0.37; }
+    25% { transform: translate(0%) scale(0.47368); opacity: 0.3; }
+    30% { transform: translate(calc(var(--uib-size) * -0.1)) scale(0.526312); opacity: 0.37; }
+    35% { transform: translate(calc(var(--uib-size) * -0.2)) scale(0.578944); opacity: 0.44; }
+    40% { transform: translate(calc(var(--uib-size) * -0.3)) scale(0.631576); opacity: 0.51; }
+    45% { transform: translate(calc(var(--uib-size) * -0.4)) scale(0.684208); opacity: 0.58; }
+    50% { transform: translate(calc(var(--uib-size) * -0.5)) scale(0.73684); opacity: 0.65; }
+    55% { transform: translate(calc(var(--uib-size) * -0.4)) scale(0.789472); opacity: 0.72; }
+    60% { transform: translate(calc(var(--uib-size) * -0.3)) scale(0.842104); opacity: 0.79; }
+    65% { transform: translate(calc(var(--uib-size) * -0.2)) scale(0.894736); opacity: 0.86; }
+    70% { transform: translate(calc(var(--uib-size) * -0.1)) scale(0.947368); opacity: 0.93; }
+    75% { transform: translate(0%) scale(1); opacity: 1; }
+    80% { transform: translate(calc(var(--uib-size) * 0.1)) scale(0.947368); opacity: 0.93; }
+    85% { transform: translate(calc(var(--uib-size) * 0.2)) scale(0.894736); opacity: 0.86; }
+    90% { transform: translate(calc(var(--uib-size) * 0.3)) scale(0.842104); opacity: 0.79; }
+    95% { transform: translate(calc(var(--uib-size) * 0.4)) scale(0.789472); opacity: 0.72; }
+    100% { transform: translate(calc(var(--uib-size) * 0.5)) scale(0.73684); opacity: 0.65; }
+  }
+`;
+
+export function mountFrameLoader(doc: Document): HTMLElement {
+  const existing = doc.querySelector<HTMLElement>(".qmlbox-loader-overlay");
+  if (existing) return existing;
+
+  Object.assign(doc.body.style, { margin: "0", overflow: "hidden", background: "#161b22" });
+  const style = doc.createElement("style");
+  style.textContent = LOADER_STYLES;
+  doc.head.append(style);
+
+  const overlay = doc.createElement("div");
+  overlay.className = "qmlbox-loader-overlay";
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-label", "Loading QML preview");
+
+  const container = doc.createElement("div");
+  container.className = "qmlbox-loader-container";
+  container.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 13; i++) {
+    const particle = doc.createElement("div");
+    particle.className = "qmlbox-loader-particle";
+    container.append(particle);
+  }
+  overlay.append(container);
+  doc.body.append(overlay);
+  return overlay;
+}
+
 export async function loadWasmRuntime(
   frame: HTMLIFrameElement,
   baseUrl: string,
@@ -142,6 +283,7 @@ export async function loadWasmRuntime(
   Object.assign(doc.body.style, { margin: "0", overflow: "hidden", background: "#161b22" });
   Object.assign(screen.style, { width: "100vw", height: "100vh", overflow: "hidden" });
   doc.body.append(screen);
+  mountFrameLoader(doc);
 
   const base = new URL(baseUrl, frame.ownerDocument.baseURI);
   if (!base.pathname.endsWith("/")) base.pathname += "/";

@@ -7,6 +7,19 @@ FocusScope {
     focus: true
 
     property string errorText: ""
+    property string scaleMode: "auto"
+    property bool isSddmTheme: false
+    property real minDesignWidth: 1280
+    property real minDesignHeight: 720
+    readonly property real effectiveMinWidth: (scaleMode === "fit" || (scaleMode === "auto" && isSddmTheme)) ? minDesignWidth : 0
+    readonly property real effectiveMinHeight: (scaleMode === "fit" || (scaleMode === "auto" && isSddmTheme)) ? minDesignHeight : 0
+    readonly property real stageScale: {
+        if (scaleMode === "none" || host.width <= 0 || host.height <= 0) return 1.0
+        if (effectiveMinWidth <= 0 && effectiveMinHeight <= 0) return 1.0
+        const sx = effectiveMinWidth > 0 ? host.width / effectiveMinWidth : 1.0
+        const sy = effectiveMinHeight > 0 ? host.height / effectiveMinHeight : 1.0
+        return Math.min(1.0, sx, sy)
+    }
     readonly property bool loadSucceeded: themeLoader.status === Loader.Ready
     readonly property QtObject loadedObject: themeLoader.item
 
@@ -142,7 +155,7 @@ FocusScope {
         function columnCount(parentIndex) { return 1 }
         function index(row, column) { return { row: row, column: column ?? 0, valid: row >= 0 && row < count } }
         function reset() {}
-        function geometry(index) { return Qt.rect(0, 0, host.width, host.height) }
+        function geometry(index) { return Qt.rect(0, 0, themeStage.width, themeStage.height) }
     }
 
     function configObject(values) {
@@ -174,6 +187,10 @@ FocusScope {
         result.keys = function() {
             return Object.keys(values)
         }
+        if (!Object.prototype.hasOwnProperty.call(result, "background"))
+            result.background = ""
+        if (!Object.prototype.hasOwnProperty.call(result, "defaultBackground"))
+            result.defaultBackground = result.background
         return result
     }
 
@@ -186,6 +203,10 @@ FocusScope {
         sddm.canHybridSleep = values.canHybridSleep ?? false
         sddm.canSwitchUser = values.canSwitchUser ?? false
         sddm.loginSucceeds = values.loginSucceeds ?? false
+        if (typeof values.isSddmTheme === "boolean")
+            isSddmTheme = values.isSddmTheme
+        if (typeof values.scaleMode === "string")
+            scaleMode = values.scaleMode
         config = configObject(values.config ?? {})
 
         userModel.lastIndex = -1
@@ -226,11 +247,25 @@ FocusScope {
         themeLoader.source = url
     }
 
-    Loader {
-        id: themeLoader
-        anchors.fill: parent
-        focus: true
-        asynchronous: false
+    Item {
+        id: themeStage
+        x: 0
+        y: 0
+        width: Math.max(1, host.width / host.stageScale)
+        height: Math.max(1, host.height / host.stageScale)
+        transformOrigin: Item.TopLeft
+        scale: host.stageScale
+
+        Loader {
+            id: themeLoader
+            anchors.fill: parent
+            focus: true
+            asynchronous: false
+            onLoaded: {
+                if (host.isSddmTheme && host.scaleMode !== "none" && item && "anchors" in item)
+                    item.anchors.fill = themeLoader
+            }
+        }
     }
 
     Rectangle {

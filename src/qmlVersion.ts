@@ -123,6 +123,64 @@ function replaceComponentBlocks(
   return cursor === 0 ? source : result + source.slice(cursor);
 }
 
+function guardResolvedUrlCalls(source: string): string {
+  const token = /\bQt\.resolvedUrl\s*\(/g;
+  let result = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = token.exec(source)) !== null) {
+    const start = match.index;
+    const openParen = start + match[0].length - 1;
+    let depth = 0;
+    let inString: string | null = null;
+    let escaped = false;
+    let closeParen = -1;
+    let firstComma = -1;
+
+    for (let i = openParen; i < source.length; i++) {
+      const ch = source[i]!;
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === inString) inString = null;
+        continue;
+      }
+      if (ch === "\"" || ch === "'") {
+        inString = ch;
+      } else if (ch === "(") {
+        depth++;
+      } else if (ch === ")") {
+        depth--;
+        if (depth === 0) {
+          closeParen = i;
+          break;
+        }
+      } else if (ch === "," && depth === 1 && firstComma === -1) {
+        firstComma = i;
+      }
+    }
+
+    if (closeParen === -1) break;
+    const argEnd = firstComma !== -1 ? firstComma : closeParen;
+    const arg0 = source.slice(openParen + 1, argEnd).trim();
+    if (!arg0 || /^["']/.test(arg0) || /\?\?\s*""\s*$/.test(arg0)) {
+      result += source.slice(cursor, closeParen + 1);
+      cursor = closeParen + 1;
+      token.lastIndex = cursor;
+      continue;
+    }
+
+    result += source.slice(cursor, openParen + 1);
+    result += `(${arg0}) ?? ""`;
+    result += source.slice(argEnd, closeParen + 1);
+    cursor = closeParen + 1;
+    token.lastIndex = cursor;
+  }
+
+  return cursor === 0 ? source : result + source.slice(cursor);
+}
+
 function adaptLegacyQml(source: string, upgradeControls1: boolean): string {
   let out = replaceComponentBlocks(source, "FontLoader", (header, body) => {
     if (/\bsource\s*:/.test(body) || !/\bname\s*:/.test(body)) {
@@ -141,7 +199,7 @@ function adaptLegacyQml(source: string, upgradeControls1: boolean): string {
     out = out.replace(/\bExclusiveGroup\b(?=\s*\{)/g, "ButtonGroup");
   }
 
-  return out;
+  return guardResolvedUrlCalls(out);
 }
 
 export function transformQmlImports(source: string, version: QmlVersion): string {

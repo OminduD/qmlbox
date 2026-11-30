@@ -4,8 +4,8 @@ import { MediaBridge, MEDIA_FS_DIR, prepareBrowserMediaFiles } from "./mediaBrid
 import { FALLBACK_QML_SHIMS } from "./qmlShims";
 import { normalizeQmlVersion, SUPPORTED_QML_VERSIONS, transformQmlImports } from "./qmlVersion";
 import { resolveTheme } from "./sddmParser";
-import type { QmlVersion, QmlViewerOptions, RenderThemeOptions, SddmMockConfig, ThemeFiles } from "./types";
-import { loadWasmRuntime } from "./wasmLoader";
+import type { QmlScaleMode, QmlVersion, QmlViewerOptions, RenderThemeOptions, SddmMockConfig, ThemeFiles } from "./types";
+import { loadWasmRuntime, mountFrameLoader } from "./wasmLoader";
 import type { EmscriptenModule } from "./wasmLoader";
 
 export { fromCodeString, fromSingleFile, fromFolderInput, fromZipFile, fromGitHubRepo } from "./loaders";
@@ -107,13 +107,18 @@ export class QmlViewer {
   private readonly maxPixelRatio: number;
   private readonly document: Document;
   private frame?: HTMLIFrameElement;
+  private loaderEl?: HTMLElement;
+  private loadingCount = 0;
   private runtime?: EmscriptenModule;
   private initializing?: Promise<void>;
   private controller?: AbortController;
   private observer?: IntersectionObserver;
+  private resizeObserver?: ResizeObserver;
   private sddmConfig?: SddmMockConfig;
   private themeConfig?: Record<string, string>;
+  private isSddmTheme = false;
   private qmlVersion: QmlVersion;
+  private scaleMode: QmlScaleMode;
   private showWarnings: boolean;
   private readonly mediaBridge = new MediaBridge();
   private generation = 0;
@@ -124,6 +129,7 @@ export class QmlViewer {
     this.document = options.container.ownerDocument;
     this.sddmConfig = options.sddmConfig;
     this.qmlVersion = normalizeQmlVersion(options.qmlVersion);
+    this.scaleMode = options.scaleMode ?? "auto";
     this.showWarnings = options.showWarnings ?? true;
     this.maxPixelRatio = options.maxPixelRatio ?? 2;
     if (!Number.isFinite(this.maxPixelRatio) || this.maxPixelRatio <= 0) {
@@ -149,6 +155,7 @@ export class QmlViewer {
 
     try {
       container.append(frame);
+      this.beginLoading();
       this.document.addEventListener("visibilitychange", this.syncVisibility);
       const Observer = this.document.defaultView?.IntersectionObserver;
       if (Observer) {
@@ -157,6 +164,25 @@ export class QmlViewer {
           this.syncVisibility();
         });
         this.observer.observe(frame);
+      }
+
+      const ResizeObs = this.document.defaultView?.ResizeObserver;
+      if (ResizeObs) {
+        let lastWidth = -1;
+        let lastHeight = -1;
+        this.resizeObserver = new ResizeObs(([entry]) => {
+          const width = Math.round(entry?.contentRect.width ?? frame.clientWidth);
+          const height = Math.round(entry?.contentRect.height ?? frame.clientHeight);
+          if (width === lastWidth && height === lastHeight) return;
+          lastWidth = width;
+          lastHeight = height;
+          const win = frame.contentWindow;
+          if (win) {
+            const EventCtor = (win as unknown as { Event?: typeof Event }).Event ?? Event;
+            win.requestAnimationFrame(() => win.dispatchEvent(new EventCtor("resize")));
+          }
+        });
+        this.resizeObserver.observe(frame);
       }
 
       const runtime = await loadWasmRuntime(
@@ -184,6 +210,8 @@ export class QmlViewer {
       this.stop();
       if (!this.destroyed) this.reportError(messageOf(error));
       throw error;
+    } finally {
+      this.endLoading();
     }
   }
 
@@ -201,65 +229,72 @@ export class QmlViewer {
       throw error;
     }
 
-    await this.init();
-    const lazyAssets = getLazyAssets(prepared.files);
-    if (lazyAssets?.size) {
-      await loadReferencedLazyAssets(prepared.files, theme.config, this.sddmConfig?.config);
-    }
-    const mediaFiles = await prepareBrowserMediaFiles(prepared.files);
-    const runtime = this.runtime;
-    if (!runtime) throw new Error("This QmlViewer has been destroyed.");
-
-    // Give relative assets a fresh URL so Qt's image cache cannot return an old file.
-    const root = `${workspace}/theme-${++this.generation}`;
-    const importRoot = theme.root ? `${root}/${theme.root.slice(0, -1)}` : root;
+    this.beginLoading();
     try {
-      const config = this.mockJson(theme.config);
-      if (!runtime.clearWorkspace()) throw new Error("Could not clear the Qt workspace.");
-      this.mediaBridge.setThemeContext(importRoot, mediaFiles, lazyAssets);
-      runtime.FS.mkdirTree(root);
-      for (const dir of prepared.directories) runtime.FS.mkdirTree(`${root}/${dir}`);
-      for (const [path, data] of Object.entries(mediaFiles)) {
-        const slash = path.lastIndexOf("/");
-        if (slash > 0) {
-          const dir = path.slice(0, slash);
-          if (!prepared.directories.has(dir)) {
-            runtime.FS.mkdirTree(`${root}/${dir}`);
-            prepared.directories.add(dir);
-          }
-        }
-        const content = /\.qml$/i.test(path)
-          ? encoder.encode(transformQmlImports(typeof data === "string" ? data : decoder.decode(data), targetVersion))
-          : data;
-        runtime.FS.writeFile(`${root}/${path}`, content);
+      await this.init();
+      const lazyAssets = getLazyAssets(prepared.files);
+      if (lazyAssets?.size) {
+        await loadReferencedLazyAssets(prepared.files, theme.config, this.sddmConfig?.config);
       }
-      const shimDirs = new Set<string>();
-      for (const [shimPath, shimSource] of Object.entries(FALLBACK_QML_SHIMS)) {
-        if (Object.hasOwn(mediaFiles, `${theme.root}${shimPath}`)) continue;
-        const slash = shimPath.lastIndexOf("/");
-        if (slash > 0) {
-          const dir = `${importRoot}/${shimPath.slice(0, slash)}`;
-          if (!shimDirs.has(dir)) {
-            runtime.FS.mkdirTree(dir);
-            shimDirs.add(dir);
-          }
-        }
-        runtime.FS.writeFile(`${importRoot}/${shimPath}`, shimSource);
-      }
-      runtime.updateSddmConfig(config);
-      this.themeConfig = theme.config;
-    } catch (error) {
-      this.mediaBridge.reset();
-      runtime.clearWorkspace();
-      this.reportError(messageOf(error));
-      throw error;
-    }
+      const mediaFiles = await prepareBrowserMediaFiles(prepared.files);
+      const runtime = this.runtime;
+      if (!runtime) throw new Error("This QmlViewer has been destroyed.");
 
-    const importDirectory = importRoot;
-    const error = runtime.loadMainQml(`${root}/${theme.entryFile}`, importDirectory);
-    if (error) {
-      if (!this.showWarnings) this.reportError(error);
-      throw new Error(error);
+      // Give relative assets a fresh URL so Qt's image cache cannot return an old file.
+      const root = `${workspace}/theme-${++this.generation}`;
+      const importRoot = theme.root ? `${root}/${theme.root.slice(0, -1)}` : root;
+      const scaleMode = options.scaleMode ?? this.scaleMode;
+      this.isSddmTheme = theme.isSddmTheme;
+      try {
+        const config = this.mockJson(theme.config, scaleMode);
+        if (!runtime.clearWorkspace()) throw new Error("Could not clear the Qt workspace.");
+        this.mediaBridge.setThemeContext(importRoot, mediaFiles, lazyAssets);
+        runtime.FS.mkdirTree(root);
+        for (const dir of prepared.directories) runtime.FS.mkdirTree(`${root}/${dir}`);
+        for (const [path, data] of Object.entries(mediaFiles)) {
+          const slash = path.lastIndexOf("/");
+          if (slash > 0) {
+            const dir = path.slice(0, slash);
+            if (!prepared.directories.has(dir)) {
+              runtime.FS.mkdirTree(`${root}/${dir}`);
+              prepared.directories.add(dir);
+            }
+          }
+          const content = /\.qml$/i.test(path)
+            ? encoder.encode(transformQmlImports(typeof data === "string" ? data : decoder.decode(data), targetVersion))
+            : data;
+          runtime.FS.writeFile(`${root}/${path}`, content);
+        }
+        const shimDirs = new Set<string>();
+        for (const [shimPath, shimSource] of Object.entries(FALLBACK_QML_SHIMS)) {
+          if (Object.hasOwn(mediaFiles, `${theme.root}${shimPath}`)) continue;
+          const slash = shimPath.lastIndexOf("/");
+          if (slash > 0) {
+            const dir = `${importRoot}/${shimPath.slice(0, slash)}`;
+            if (!shimDirs.has(dir)) {
+              runtime.FS.mkdirTree(dir);
+              shimDirs.add(dir);
+            }
+          }
+          runtime.FS.writeFile(`${importRoot}/${shimPath}`, shimSource);
+        }
+        runtime.updateSddmConfig(config);
+        this.themeConfig = theme.config;
+      } catch (error) {
+        this.mediaBridge.reset();
+        runtime.clearWorkspace();
+        this.reportError(messageOf(error));
+        throw error;
+      }
+
+      const importDirectory = importRoot;
+      const error = runtime.loadMainQml(`${root}/${theme.entryFile}`, importDirectory);
+      if (error) {
+        if (!this.showWarnings) this.reportError(error);
+        throw new Error(error);
+      }
+    } finally {
+      this.endLoading();
     }
   }
 
@@ -289,6 +324,18 @@ export class QmlViewer {
     this.showWarnings = show;
   }
 
+  /** Return the active responsive viewport scaling mode. */
+  getScaleMode(): QmlScaleMode {
+    return this.scaleMode;
+  }
+
+  /** Set the responsive viewport scaling mode for the current and subsequent previews. */
+  setScaleMode(mode: QmlScaleMode): void {
+    if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
+    this.scaleMode = mode;
+    this.runtime?.updateSddmConfig(this.mockJson(this.themeConfig, mode));
+  }
+
   /** Update the mock environment used by the current and subsequent previews. */
   setSddmConfig(config: SddmMockConfig): void {
     if (this.destroyed) throw new Error("This QmlViewer has been destroyed.");
@@ -305,9 +352,14 @@ export class QmlViewer {
     this.stop();
   }
 
-  private mockJson(themeConfig?: Record<string, string>): string {
+  private mockJson(themeConfig?: Record<string, string>, scaleModeOverride?: QmlScaleMode): string {
     const mock = { ...defaults, ...this.sddmConfig };
-    return JSON.stringify({ ...mock, config: { ...themeConfig, ...mock.config } });
+    return JSON.stringify({
+      ...mock,
+      isSddmTheme: this.isSddmTheme,
+      scaleMode: scaleModeOverride ?? this.scaleMode,
+      config: { ...themeConfig, ...mock.config },
+    });
   }
 
   private readonly syncVisibility = (): void => {
@@ -330,10 +382,31 @@ export class QmlViewer {
     }
   };
 
+  private beginLoading(): void {
+    this.loadingCount++;
+    const doc = this.frame?.contentDocument;
+    if (doc) {
+      if (!this.loaderEl && doc.body) {
+        this.loaderEl = mountFrameLoader(doc);
+      }
+      if (this.loaderEl) this.loaderEl.hidden = false;
+    }
+    this.frame?.setAttribute("aria-busy", "true");
+  }
+
+  private endLoading(): void {
+    this.loadingCount = Math.max(0, this.loadingCount - 1);
+    if (this.loadingCount === 0) {
+      if (this.loaderEl) this.loaderEl.hidden = true;
+      this.frame?.removeAttribute("aria-busy");
+    }
+  }
+
   private stop(): void {
     this.mediaBridge.reset();
     this.controller?.abort();
     this.observer?.disconnect();
+    this.resizeObserver?.disconnect();
     this.document.removeEventListener("visibilitychange", this.syncVisibility);
     try {
       this.runtime?.shutdown();
@@ -343,10 +416,13 @@ export class QmlViewer {
     } finally {
       this.frame?.remove();
       this.frame = undefined;
+      this.loaderEl = undefined;
+      this.loadingCount = 0;
       this.runtime = undefined;
       this.initializing = undefined;
       this.controller = undefined;
       this.observer = undefined;
+      this.resizeObserver = undefined;
       this.inViewport = true;
     }
   }

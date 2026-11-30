@@ -73,6 +73,7 @@ export function resolveTheme(files: ThemeFiles, entryFile?: string): {
   entryFile: string;
   root: string;
   config: Record<string, string>;
+  isSddmTheme: boolean;
 } {
   const paths = Object.keys(files);
   const qmlFiles = paths.filter((path) => /\.qml$/i.test(path));
@@ -120,5 +121,14 @@ export function resolveTheme(files: ThemeFiles, entryFile?: string): {
     parseThemeConfig(readText(files, configPath)),
     parseThemeConfig(readText(files, `${configPath}.user`)),
   );
-  return { entryFile: entry, root, config };
+  const hasSddmQmlImport = qmlFiles.some(
+    (path) => path.startsWith(root) && /\bimport\s+SddmComponents\b/.test(readText(files, path)),
+  );
+  const isSddmTheme = Boolean(
+    metadataPath ||
+    Object.hasOwn(files, configPath) ||
+    Object.keys(config).length > 0 ||
+    hasSddmQmlImport,
+  );
+  return { entryFile: entry, root, config, isSddmTheme };
 }

@@ -3,10 +3,12 @@ export type ThemeFileMap = Record<string, Uint8Array>;
 export type ThemeFiles = Record<string, Uint8Array | string>;
 export type ThemeConfigValue = string | number | boolean;
 export type QmlVersion = "auto" | "6.8" | "6" | "2.15" | "2.12" | "2.0" | (string & {});
+export type QmlScaleMode = "auto" | "fit" | "none";
 
 export interface RenderThemeOptions {
   entryFile?: string;
   qmlVersion?: QmlVersion;
+  scaleMode?: QmlScaleMode;
 }
 
 export interface SddmUser {
@@ -53,6 +55,8 @@ export interface QmlViewerOptions {
   sddmConfig?: SddmMockConfig;
   /** Target QML version for standard Qt imports ("auto" preserves source imports). */
   qmlVersion?: QmlVersion;
+  /** Responsive viewport scaling for themes in smaller containers ("auto" scales SDDM themes, "fit" always scales, "none" disables scaling). Defaults to "auto". */
+  scaleMode?: QmlScaleMode;
   /** Positive upper bound for the viewer's device pixel ratio. Defaults to 2. */
   maxPixelRatio?: number;
   /** Whether to forward non-fatal QML runtime warnings to `onError`. Defaults to true. */
