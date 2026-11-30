@@ -3,10 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>qmlbox - Render QML &amp; SDDM Themes in the Browser</title>
-  <meta name="description" content="How qmlbox renders Qt Quick QML files and SDDM themes in a browser with Qt 6.8.3 WebAssembly, plus a live interactive QML studio.">
+  <title>qmlbox — Render Qt Quick QML &amp; SDDM Themes in Any Browser (WebAssembly)</title>
+  <meta name="description" content="Render interactive Qt Quick QML files and multi-file SDDM login themes in any browser with Qt 6.8.3 WebAssembly, Emscripten MEMFS, Vite &amp; Next.js integrations, and zero COOP/COEP headers.">
+  <meta name="keywords" content="qmlbox, QML web viewer, Qt Quick browser, Qt 6.8.3 WebAssembly, SDDM theme preview, wasm_singlethread, qmlbox/vite, qmlbox/next">
+  <meta name="author" content="OminduD">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#ff5fa8">
+  <link rel="canonical" href="https://omindud.github.io/qmlbox/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="qmlbox">
+  <meta property="og:title" content="qmlbox — Render Qt Quick QML &amp; SDDM Themes in Any Browser">
+  <meta property="og:description" content="Single-threaded Qt 6.8.3 WebAssembly runtime and TypeScript SDK for QML files and multi-file SDDM themes without COOP/COEP headers.">
+  <meta property="og:url" content="https://omindud.github.io/qmlbox/">
+  <meta property="og:image" content="https://omindud.github.io/qmlbox/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="qmlbox Qt 6.8.3 WebAssembly QML and SDDM browser preview">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="qmlbox — Render QML &amp; SDDM Themes in Any Browser">
+  <meta name="twitter:description" content="Render Qt Quick QML and multi-file SDDM themes inside an isolated browser iframe with Qt 6.8.3 WebAssembly and zero COOP/COEP headers.">
+  <meta name="twitter:image" content="https://omindud.github.io/qmlbox/og-card.png">
+
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23ff5fa8' stroke='%231d1a4a' stroke-width='5'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='900' font-style='italic' font-size='22' fill='%23ffffff'%3EQML%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/src/style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "qmlbox",
+        "softwareVersion": "0.1.7",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser",
+        "url": "https://omindud.github.io/qmlbox/",
+        "codeRepository": "https://github.com/OminduD/qmlbox",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "description": "TypeScript SDK and single-threaded Qt 6.8.3 WebAssembly runtime for rendering interactive Qt Quick QML files and multi-file SDDM login themes in any browser without COOP/COEP headers."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How should QmlViewer be mounted and cleaned up in React or Next.js?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "QmlViewer creates an iframe and loads WebAssembly in the browser, so instantiate it only inside client code such as useEffect on a container with non-zero width and height, and call viewer.destroy() during cleanup."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why doesn't qmlbox require COOP/COEP headers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "qmlbox compiles Qt 6.8.3 with wasm_singlethread instead of pthreads, so it avoids SharedArrayBuffer and runs in standard static hosts and iframes without cross-origin isolation headers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How are SDDM themes resolved and configured?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "renderThemeFiles() reads metadata.desktop (MainScript and ConfigFile), falls back to Main.qml and theme.conf, merges config overrides, and exposes mocked sddm, userModel, sessionModel, config, keyboard, and screenModel globals."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -61,7 +130,7 @@
 
             <div class="hero-actions">
               <sakuga-button id="hero-boot-btn">Run Live Demo</sakuga-button>
-              <sakuga-button id="hero-sddm-btn" variant="secondary">Load SDDM Theme</sakuga-button>
+              <sakuga-button id="hero-sddm-btn" variant="secondary">SDDM Theme</sakuga-button>
             </div>
           </div>
         </div>
@@ -182,8 +251,8 @@
               <pre class="code-pre" role="region" aria-labelledby="code-load-title" tabindex="0"><code id="code-load-src">import { QmlViewer, fromGitHubRepo } from "qmlbox";
 
 const files = await fromGitHubRepo(
-  "https://github.com/sddm/sddm/tree/develop/data/themes/maldives",
-  { ref: "develop", subdirectory: "data/themes/maldives" },
+  "https://github.com/owner/sddm-theme/tree/main/theme",
+  { ref: "main", subdirectory: "theme" },
 );
 
 await viewer.renderThemeFiles(files, {
@@ -365,17 +434,32 @@ await viewer.renderThemeFiles(files, {
           <!-- Code Tab -->
           <div class="studio-panel" id="studio-code" role="tabpanel" aria-label="QML code editor and presets">
             <div class="preset-row" role="group" aria-label="QML sample presets">
-              <button type="button" class="preset-chip" data-preset="sakuga" aria-pressed="true">Anime Scene Card</button>
+              <button type="button" class="preset-chip" data-preset="preview" aria-pressed="true">QML Scene Card</button>
               <button type="button" class="preset-chip" data-preset="sddm" aria-pressed="false">SDDM + Plasma</button>
               <button type="button" class="preset-chip" data-preset="legacy" aria-pressed="false">Qt 5 Legacy Rewrite</button>
               <button type="button" class="preset-chip" data-preset="effects" aria-pressed="false">Layouts + VKB</button>
             </div>
 
             <div class="editor-wrap">
-              <label class="editor-label" for="qml-editor">
-                <span>Main.qml</span>
-              </label>
-              <textarea id="qml-editor" class="code-editor" spellcheck="false" autocapitalize="off"></textarea>
+              <div class="editor-label">
+                <span class="editor-title-group">
+                  <span class="editor-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <label for="qml-editor" class="editor-filename">Main.qml</label>
+                  <span class="editor-meta" id="editor-meta">Ctrl+Enter to run</span>
+                </span>
+                <span class="copy-wrap">
+                  <button type="button" class="copy-btn" command="--copy" commandfor="qml-editor">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5 11-11"/></svg>
+                    <span>Copy</span><span class="visually-hidden"> QML code</span>
+                  </button>
+                  <span class="copy-tip" role="status"></span>
+                </span>
+              </div>
+              <div class="editor-grid">
+                <pre class="editor-gutter" id="qml-editor-gutter" aria-hidden="true"></pre>
+                <textarea id="qml-editor" class="code-editor" wrap="off" spellcheck="false" autocapitalize="off"></textarea>
+              </div>
             </div>
 
             <div class="field-box">
@@ -404,7 +488,7 @@ await viewer.renderThemeFiles(files, {
           <div class="studio-panel" id="studio-sddm" role="tabpanel" aria-label="SDDM mock configuration" hidden>
             <div class="field-box">
               <label class="field-title" for="sddm-host-input"><code class="inline-code">sddm.hostName</code></label>
-              <sakuga-input id="sddm-host-input" label="SDDM hostName" placeholder="sakuga-station" value="sakuga-station"></sakuga-input>
+              <sakuga-input id="sddm-host-input" label="SDDM hostName" placeholder="qml-preview" value="qml-preview"></sakuga-input>
             </div>
 
             <div class="control-grid-2">
@@ -454,12 +538,11 @@ await viewer.renderThemeFiles(files, {
 
             <div class="field-box">
               <span class="field-title">GitHub (<code class="inline-code">fromGitHubRepo</code>)</span>
-              <sakuga-input id="github-url-input" label="GitHub repository or folder URL" type="url" value="https://github.com/sddm/sddm/tree/develop/data/themes/maldives" placeholder="https://github.com/owner/theme" style="--sk-input-width: 100%;"></sakuga-input>
-              <label class="field-title" for="entry-file-input" style="margin-block-start: 0.4rem;">Entry File Override</label>
-              <sakuga-input id="entry-file-input" label="Optional QML entry file" placeholder="Main.qml" style="--sk-input-width: 100%;"></sakuga-input>
+              <sakuga-input id="github-url-input" label="GitHub repository or folder URL" type="url" placeholder="https://github.com/owner/theme-repo"></sakuga-input>
+              <label class="field-title" for="entry-file-input" style="margin-block-start: 0.25rem;">Entry File Override</label>
+              <sakuga-input id="entry-file-input" label="Optional QML entry file" placeholder="Main.qml"></sakuga-input>
               <div class="run-row">
-                <sakuga-button id="github-load-btn">Fetch GitHub Theme</sakuga-button>
-                <sakuga-button id="github-maldives-btn" variant="secondary">Maldives Sample</sakuga-button>
+                <sakuga-button id="github-load-btn">Fetch Repo</sakuga-button>
               </div>
             </div>
           </div>
@@ -491,8 +574,10 @@ await viewer.renderThemeFiles(files, {
               </div>
             </div>
 
-            <div class="run-row">
+            <div class="run-row engine-action-row">
               <sakuga-button id="reboot-engine-btn" variant="secondary">Reboot Wasm Engine</sakuga-button>
+              <sakuga-tooltip id="engine-reboot-tooltip" text="Click Reboot Wasm Engine to apply changes like maxPixelRatio. scaleMode and showWarnings update live." label="When to reboot engine"></sakuga-tooltip>
+              <span class="engine-note" id="engine-reboot-note" role="status"></span>
             </div>
           </div>
         </div>
@@ -500,7 +585,7 @@ await viewer.renderThemeFiles(files, {
         <!-- Live Viewport Stage -->
         <div class="comic-panel pink-shadow viewport-panel">
           <div class="viewport-bar">
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+            <div class="viewport-bar-title">
               <h3>Live Qt 6.8.3 Canvas</h3>
               <output class="status-pill" id="viewer-status" aria-live="polite">Initializing Qt…</output>
             </div>
@@ -520,6 +605,14 @@ await viewer.renderThemeFiles(files, {
             <summary>QML Diagnostics</summary>
             <pre id="diagnostics-log" tabindex="0"></pre>
           </details>
+
+          <div class="rating-bar" id="review-bar">
+            <div class="rating-meta">
+              <strong class="rating-copy">Review QML Preview</strong>
+              <span class="rating-note" id="rating-feedback" aria-live="polite">Rate 1–5 stars</span>
+            </div>
+            <sakuga-rating id="demo-rating" value="0" label="Review QML preview"></sakuga-rating>
+          </div>
         </div>
       </div>
     </section>
@@ -642,10 +735,10 @@ await viewer.renderCode(`
             <pre class="code-pre" role="region" aria-labelledby="qs-sddm-title" tabindex="0"><code id="qs-sddm-code">import { fromGitHubRepo } from "qmlbox";
 
 const files = await fromGitHubRepo(
-  "https://github.com/sddm/sddm",
+  "https://github.com/owner/sddm-theme",
   {
-    ref: "develop",
-    subdirectory: "data/themes/maldives",
+    ref: "main",
+    subdirectory: "theme",
   },
 );
 
@@ -776,7 +869,37 @@ const viewer = new QmlViewer({
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div><strong>qmlbox</strong> · Qt 6.8.3 WebAssembly QML &amp; SDDM Preview SDK (GPL-3.0-only)</div>
+      <div class="footer-meta">
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true">QML</span>
+          <strong>qmlbox</strong>
+          <span class="footer-ver">v0.1.7</span>
+          <span class="footer-license">GPL-3.0-only</span>
+        </div>
+        <p class="footer-copy">
+          Qt 6.8.3 WebAssembly · UI components from <cite><a href="https://sakuga-vfx.vercel.app" target="_blank" rel="noopener noreferrer">Sakuga VFX</a></cite> (MIT)
+        </p>
+      </div>
+
+      <div class="footer-actions">
+        <a class="footer-icon-link" href="https://github.com/OminduD/qmlbox" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.09.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.67.07-.67 1.09.08 1.67 1.12 1.67 1.12.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.69-1.45-2.42-.27-4.96-1.21-4.96-5.4 0-1.19.42-2.17 1.12-2.93-.11-.28-.49-1.39.11-2.9 0 0 .92-.29 3 1.12a10.4 10.4 0 0 1 5.5 0c2.08-1.41 3-1.12 3-1.12.6 1.51.22 2.62.11 2.9.7.76 1.12 1.74 1.12 2.93 0 4.2-2.55 5.13-4.98 5.4.39.34.74 1.01.74 2.04v3.02c0 .29.18.63.74.53A11 11 0 0 0 12 1.27z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a class="footer-icon-link" href="https://www.npmjs.com/package/qmlbox" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#cb3837" aria-hidden="true">
+            <path d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z"/>
+          </svg>
+          <span>npm</span>
+        </a>
+        <span class="footer-sublinks">
+          <a class="footer-text-link" href="https://download.qt.io/archive/qt/6.8/6.8.3/single/" target="_blank" rel="noopener noreferrer">Qt 6.8.3</a>
+          <a class="footer-text-link" href="https://github.com/sddm/sddm" target="_blank" rel="noopener noreferrer">SDDM</a>
+          <a class="footer-text-link" href="#top">Top</a>
+        </span>
+      </div>
     </div>
   </footer>
 
@@ -793,6 +916,7 @@ const viewer = new QmlViewer({
   <script src="%BASE_URL%sakuga-vfx/input.js"></script>
   <script src="%BASE_URL%sakuga-vfx/tabs.js"></script>
   <script src="%BASE_URL%sakuga-vfx/progress.js"></script>
+  <script src="%BASE_URL%sakuga-vfx/rating.js"></script>
   <script src="%BASE_URL%sakuga-vfx/toast.js"></script>
   <script src="%BASE_URL%sakuga-vfx/tooltip.js"></script>
 

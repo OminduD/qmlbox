@@ -46,3 +46,6 @@ Thumbs.db
 # Local scratch, demos & external reference folders
 /test-app/
 
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

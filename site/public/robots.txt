@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://omindud.github.io/qmlbox/sitemap.xml

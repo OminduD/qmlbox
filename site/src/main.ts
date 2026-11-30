@@ -52,6 +52,10 @@ interface SakugaProgressElement extends HTMLElement {
   reset(): void;
 }
 
+interface SakugaRatingElement extends HTMLElement {
+  value: number;
+}
+
 interface SakugaToastElement extends HTMLElement {
   open: boolean;
   show(text?: string): void;
@@ -81,6 +85,8 @@ const liveTransformOutput = byId<HTMLElement>("live-transform-output");
 
 const studioTabs = byId<SakugaTabsElement>("studio-tabs");
 const qmlEditor = byId<HTMLTextAreaElement>("qml-editor");
+const qmlEditorGutter = byId<HTMLElement>("qml-editor-gutter");
+const editorMeta = byId<HTMLElement>("editor-meta");
 const studioVersionRadio = byId<SakugaRadioElement>("studio-version-radio");
 const studioTransformedCode = byId<HTMLElement>("studio-transformed-code");
 const runQmlBtn = byId<SakugaButtonElement>("run-qml-btn");
@@ -102,17 +108,19 @@ const zipDropZone = byId<HTMLElement>("zip-drop-zone");
 const githubUrlInput = byId<SakugaInputElement>("github-url-input");
 const entryFileInput = byId<SakugaInputElement>("entry-file-input");
 const githubLoadBtn = byId<SakugaButtonElement>("github-load-btn");
-const githubMaldivesBtn = byId<SakugaButtonElement>("github-maldives-btn");
 
 const scaleModeRadio = byId<SakugaRadioElement>("scale-mode-radio");
 const warningsToggle = byId<SakugaToggleElement>("warnings-toggle");
 const maxDprSlider = byId<SakugaSliderElement>("max-dpr-slider");
 const rebootEngineBtn = byId<SakugaButtonElement>("reboot-engine-btn");
+const engineRebootNote = byId<HTMLElement>("engine-reboot-note");
 
 const viewportEl = byId<HTMLElement>("viewport");
 const viewerStatusEl = byId<HTMLOutputElement>("viewer-status");
 const diagnosticsEl = byId<HTMLDetailsElement>("diagnostics");
 const diagnosticsLogEl = byId<HTMLPreElement>("diagnostics-log");
+const demoRating = byId<SakugaRatingElement>("demo-rating");
+const ratingFeedback = byId<HTMLElement>("rating-feedback");
 
 // 1. Accessible Copy Buttons via Invoker Commands (+ fallback for older browsers)
 const copyTimers = new WeakMap<Element, number>();
@@ -319,7 +327,7 @@ function finishLoadProgress(token: number): void {
 }
 
 // 5. QmlViewer Runtime & Live Studio Controls
-let activePresetKey = "sakuga";
+let activePresetKey = "preview";
 let viewer: QmlViewer | undefined;
 let lastThemeFiles: ThemeFiles | undefined;
 let activeController: AbortController | undefined;
@@ -327,7 +335,7 @@ let activeController: AbortController | undefined;
 function readSddmConfig(): SddmMockConfig {
   const dim = (sddmDimSlider.valueAsNumber / 100).toFixed(2);
   return {
-    hostName: sddmHostInput.value.trim() || "sakuga-station",
+    hostName: sddmHostInput.value.trim() || "qml-preview",
     loginSucceeds: sddmLoginToggle.checked,
     canPowerOff: capPoweroff.checked,
     canReboot: capReboot.checked,
@@ -336,8 +344,8 @@ function readSddmConfig(): SddmMockConfig {
     canHybridSleep: false,
     canSwitchUser: false,
     users: [
-      { name: "sakuga", realName: "Key Animator", uid: 1000 },
-      { name: "demo", realName: "Demo User", uid: 1001 },
+      { name: "demo", realName: "Demo User", uid: 1000 },
+      { name: "guest", realName: "Guest Session", uid: 1001 },
     ],
     sessions: [
       { name: "Wayland", file: "wayland.desktop", type: "wayland" },
@@ -346,7 +354,7 @@ function readSddmConfig(): SddmMockConfig {
     ],
     config: {
       DimBackground: dim,
-      HeaderText: "Sakuga × qmlbox",
+      HeaderText: "qmlbox Preview",
     },
   };
 }
@@ -452,16 +460,24 @@ function renderLoadedFiles(label: string, filesLoader: (signal: AbortSignal) => 
   }, triggerBtn);
 }
 
+function syncEditorChrome(): void {
+  const lineCount = qmlEditor.value ? qmlEditor.value.split("\n").length : 1;
+  qmlEditorGutter.textContent = Array.from({ length: lineCount }, (_, i) => i + 1).join("\n");
+  qmlEditorGutter.scrollTop = qmlEditor.scrollTop;
+  editorMeta.textContent = `${lineCount} lines · Ctrl+Enter`;
+}
+
 // Presets wiring
 const presetButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-preset]")];
 function selectPreset(key: string, shouldRender = true): void {
-  const preset = QML_PRESETS[key] ?? QML_PRESETS.sakuga!;
+  const preset = QML_PRESETS[key] ?? QML_PRESETS.preview!;
   activePresetKey = preset.id;
   qmlEditor.value = preset.source;
   studioVersionRadio.value = preset.version;
   for (const btn of presetButtons) {
     btn.setAttribute("aria-pressed", String(btn.dataset.preset === preset.id));
   }
+  syncEditorChrome();
   updateStudioTransformPreview();
   if (shouldRender) void renderCurrentEditor(runQmlBtn);
 }
@@ -472,7 +488,13 @@ for (const btn of presetButtons) {
   });
 }
 
-qmlEditor.addEventListener("input", updateStudioTransformPreview);
+qmlEditor.addEventListener("input", () => {
+  syncEditorChrome();
+  updateStudioTransformPreview();
+});
+qmlEditor.addEventListener("scroll", () => {
+  qmlEditorGutter.scrollTop = qmlEditor.scrollTop;
+});
 qmlEditor.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
@@ -564,23 +586,15 @@ zipDropZone.addEventListener("drop", (event) => {
   if (file) void renderLoadedFiles("Unpacking ZIP…", () => fromZipFile(file));
 });
 
-const MALDIVES_URL = "https://github.com/sddm/sddm/tree/develop/data/themes/maldives";
-
-function loadMaldives(btn?: SakugaButtonElement): void {
-  githubUrlInput.value = MALDIVES_URL;
-  void renderLoadedFiles(
-    "Fetching Maldives SDDM…",
-    (signal) => fromGitHubRepo(MALDIVES_URL, { ref: "develop", subdirectory: "data/themes/maldives", signal }),
-    btn,
-  );
-}
-
 githubLoadBtn.addEventListener("click", () => {
   const url = githubUrlInput.value.trim();
-  if (!url) return;
+  if (!url) {
+    setStatus("Enter a GitHub repository URL", true);
+    siteToast.show("Paste a GitHub repo URL first");
+    return;
+  }
   void renderLoadedFiles("Fetching GitHub theme…", (signal) => fromGitHubRepo(url, { signal }), githubLoadBtn);
 });
-githubMaldivesBtn.addEventListener("click", () => loadMaldives(githubMaldivesBtn));
 
 // Engine options
 scaleModeRadio.addEventListener("change", () => {
@@ -596,7 +610,13 @@ warningsToggle.addEventListener("change", () => {
   }
 });
 
+maxDprSlider.addEventListener("change", () => {
+  engineRebootNote.textContent = `Reboot to apply ${maxDprSlider.value}x`;
+  siteToast.show("Reboot Wasm Engine to apply");
+});
+
 rebootEngineBtn.addEventListener("click", () => {
+  engineRebootNote.textContent = "";
   createViewer();
   if (lastThemeFiles) {
     void runViewerTask("Loading theme…", (_, instance) =>
@@ -630,14 +650,26 @@ heroBootBtn.addEventListener("click", () => {
 
 heroSddmBtn.addEventListener("click", () => {
   jumpToStudio();
-  studioTabs.selected = 2;
-  showStudioTab("files");
-  loadMaldives(heroSddmBtn);
+  studioTabs.selected = 0;
+  showStudioTab("code");
+  selectPreset("sddm", true);
+});
+
+demoRating.addEventListener("change", () => {
+  const stars = demoRating.value;
+  if (stars === 0) {
+    ratingFeedback.textContent = "Rating cleared — pick 1–5 stars";
+  } else if (stars === 5) {
+    ratingFeedback.textContent = "5/5 — Impact burst unlocked!";
+    siteToast.show("5★ Review!");
+  } else {
+    ratingFeedback.textContent = `Rated ${stars}/5 stars`;
+  }
 });
 
 function startApp(): void {
   updatePipelineTransformPreview();
-  selectPreset("sakuga", false);
+  selectPreset("preview", false);
   createViewer();
   void renderCurrentEditor(runQmlBtn);
 }
